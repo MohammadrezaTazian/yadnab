@@ -767,33 +767,46 @@ class _ImageViewerPageState extends State<_ImageViewerPage> {
     );
   }
 
-  Widget _buildScaffold(BuildContext context) {
-    return Scaffold(
+ 
+Widget _buildScaffold(BuildContext context) {
+  return Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            _goBackToQuestionDetail(context);
-          },
-        ),
-        title: Text(widget.title, style: const TextStyle(color: Colors.white)),
+      foregroundColor: Colors.white,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () {
+          _goBackToQuestionDetail(context);
+        },
       ),
-      body: Center(
-        child: InteractiveViewer(
-          panEnabled: true,
-          scaleEnabled: true,
-          minScale: 0.5,
-          maxScale: 5.0,
-          child: _buildImage(context, _imageUrl),
-        ),
+      title: Text(
+        widget.title,
+        style: const TextStyle(color: Colors.white),
       ),
-    );
-  }
+    ),
+    body: LayoutBuilder(
+      builder: (context, constraints) {
+        return ClipRect(
+          child: InteractiveViewer(
+            constrained: false,
+            panEnabled: true,
+            scaleEnabled: true,
+            minScale: 0.5,
+            maxScale: 5.0,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: _buildImage(context, _imageUrl),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
 
-  Widget _buildImage(BuildContext context, String path) {
+Widget _buildImage(BuildContext context, String path) {
     if (path.isEmpty) {
       return const Icon(Icons.broken_image, color: Colors.white, size: 60);
     }
