@@ -13,6 +13,7 @@ namespace DigitalStore.Domain.Entities
         public required string Option4 { get; set; }
         public int CorrectOption { get; set; } // 1, 2, 3, or 4
         public List<ContentImage> QuestionImages { get; set; } = new List<ContentImage>();
+        public List<ContentBlock> Blocks { get; set; } = new List<ContentBlock>();
 
         public string? SourceCode { get; set; } // Helper key for data import/convert pipeline
         public string? QuestionDesigner { get; set; }

@@ -14,6 +14,7 @@ namespace DigitalStore.Application.DTOs
         public int CorrectOption { get; set; }
         public string? QuestionFullImage { get; set; }
         public List<ContentImageDto> QuestionImages { get; set; } = new List<ContentImageDto>();
+        public List<ContentBlockDto> Blocks { get; set; } = new List<ContentBlockDto>();
         public string? QuestionDesigner { get; set; }
         public int QuestionYear { get; set; }
         public int DifficultyLevelId { get; set; }
@@ -30,6 +31,7 @@ namespace DigitalStore.Application.DTOs
         public required string AnswerText { get; set; }
         public string? FullAnswerImage { get; set; }
         public List<ContentImageDto> AnswerImages { get; set; } = new List<ContentImageDto>();
+        public List<ContentBlockDto> Blocks { get; set; } = new List<ContentBlockDto>();
         public string? AnswerAuthor { get; set; }
         public int AnswerYear { get; set; }
         public bool IsLiked { get; set; }

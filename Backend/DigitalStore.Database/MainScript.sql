@@ -218,6 +218,51 @@ CREATE INDEX IX_ContentImages_Entity ON ContentImages(EntityTypeId, EntityId);
 CREATE UNIQUE INDEX IX_ContentImages_FullPage ON ContentImages(EntityTypeId, EntityId, ImageTypeId) WHERE ImageTypeId = 1;
 GO
 
+-- ContentBlocks Table (Ordered mixed content blocks)
+CREATE TABLE ContentBlocks (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    EntityTypeId INT NOT NULL,
+    EntityId INT NOT NULL,
+    BlockType NVARCHAR(20) NOT NULL,
+    DisplayOrder INT NOT NULL,
+    TextContent NVARCHAR(MAX) NULL,
+    ContentImageId INT NULL,
+    MediaUrl NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT FK_ContentBlocks_EntityTypes
+        FOREIGN KEY (EntityTypeId) REFERENCES EntityTypes(Id),
+
+    CONSTRAINT FK_ContentBlocks_ContentImages
+        FOREIGN KEY (ContentImageId) REFERENCES ContentImages(Id),
+
+    CONSTRAINT CK_ContentBlocks_BlockType
+        CHECK (BlockType IN ('text', 'image', 'latex', 'video')),
+
+    CONSTRAINT CK_ContentBlocks_Content
+        CHECK (
+            (BlockType IN ('text', 'latex')
+                AND TextContent IS NOT NULL
+                AND ContentImageId IS NULL
+                AND MediaUrl IS NULL)
+            OR
+            (BlockType = 'image'
+                AND TextContent IS NULL
+                AND ContentImageId IS NOT NULL
+                AND MediaUrl IS NULL)
+            OR
+            (BlockType = 'video'
+                AND TextContent IS NULL
+                AND ContentImageId IS NULL
+                AND MediaUrl IS NOT NULL)
+        )
+);
+GO
+
+CREATE INDEX IX_ContentBlocks_EntityOrder
+    ON ContentBlocks(EntityTypeId, EntityId, DisplayOrder);
+GO
+
 -- UserLikes Table
 CREATE TABLE UserLikes (
     Id BIGINT IDENTITY(1,1) PRIMARY KEY,
@@ -481,6 +526,14 @@ BEGIN
     JOIN #TempQuestions tq ON (ci.EntityTypeId = 1 AND ci.EntityId = tq.Id) OR (ci.EntityTypeId = 2 AND ci.EntityId = tq.DetailedAnswerId)
     ORDER BY ci.EntityTypeId, ci.EntityId, ci.DisplayOrder;
 
+    -- 3. Get ordered ContentBlocks
+    SELECT cb.*
+    FROM ContentBlocks cb
+    INNER JOIN #TempQuestions tq
+        ON (cb.EntityTypeId = 1 AND cb.EntityId = tq.Id)
+        OR (cb.EntityTypeId = 2 AND cb.EntityId = tq.DetailedAnswerId)
+    ORDER BY cb.EntityTypeId, cb.EntityId, cb.DisplayOrder;
+
     DROP TABLE #TempQuestions;
 END
 GO
@@ -529,6 +582,14 @@ BEGIN
     JOIN #TempQuestionById tq ON (ci.EntityTypeId = 1 AND ci.EntityId = tq.Id) OR (ci.EntityTypeId = 2 AND ci.EntityId = tq.DetailedAnswerId)
     ORDER BY ci.EntityTypeId, ci.EntityId, ci.DisplayOrder;
 
+    -- 3. Get ordered ContentBlocks
+    SELECT cb.*
+    FROM ContentBlocks cb
+    INNER JOIN #TempQuestionById tq
+        ON (cb.EntityTypeId = 1 AND cb.EntityId = tq.Id)
+        OR (cb.EntityTypeId = 2 AND cb.EntityId = tq.DetailedAnswerId)
+    ORDER BY cb.EntityTypeId, cb.EntityId, cb.DisplayOrder;
+
     DROP TABLE #TempQuestionById;
 END
 GO
@@ -557,6 +618,13 @@ BEGIN
     WHERE ci.EntityTypeId = 3
     ORDER BY ci.EntityId, ci.DisplayOrder;
 
+    -- 3. Get ordered ContentBlocks
+    SELECT cb.*
+    FROM ContentBlocks cb
+    INNER JOIN #TempContents tc
+        ON cb.EntityTypeId = 3 AND cb.EntityId = tc.Id
+    ORDER BY cb.EntityId, cb.DisplayOrder;
+
     DROP TABLE #TempContents;
 END
 GO
@@ -584,6 +652,13 @@ BEGIN
     JOIN #TempContent tc ON ci.EntityId = tc.Id
     WHERE ci.EntityTypeId = 3
     ORDER BY ci.DisplayOrder;
+
+    -- 3. Get ordered ContentBlocks
+    SELECT cb.*
+    FROM ContentBlocks cb
+    INNER JOIN #TempContent tc
+        ON cb.EntityTypeId = 3 AND cb.EntityId = tc.Id
+    ORDER BY cb.EntityId, cb.DisplayOrder;
 
     DROP TABLE #TempContent;
 END

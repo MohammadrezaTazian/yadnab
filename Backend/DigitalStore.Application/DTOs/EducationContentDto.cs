@@ -12,5 +12,6 @@ namespace DigitalStore.Application.DTOs
         public required string CreatedAt { get; set; } // Formatted Date
         public bool IsLiked { get; set; }
         public List<ContentImageDto> Images { get; set; } = new List<ContentImageDto>();
+        public List<ContentBlockDto> Blocks { get; set; } = new List<ContentBlockDto>();
     }
 }

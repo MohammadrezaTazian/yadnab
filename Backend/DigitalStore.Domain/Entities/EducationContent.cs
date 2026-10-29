@@ -14,6 +14,7 @@ namespace DigitalStore.Domain.Entities
         // Navigation Property
         public Topic Topic { get; set; } = null!;
         public List<ContentImage> Images { get; set; } = new List<ContentImage>();
+        public List<ContentBlock> Blocks { get; set; } = new List<ContentBlock>();
         
         public bool IsLiked { get; set; }
     }

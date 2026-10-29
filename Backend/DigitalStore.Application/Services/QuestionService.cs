@@ -1,10 +1,10 @@
-using DigitalStore.Application.DTOs;
-using DigitalStore.Application.Interfaces;
-using DigitalStore.Domain.Interfaces;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DigitalStore.Application.DTOs;
+using DigitalStore.Application.Interfaces;
 using DigitalStore.Domain.Entities;
+using DigitalStore.Domain.Interfaces;
 
 namespace DigitalStore.Application.Services
 {
@@ -17,16 +17,23 @@ namespace DigitalStore.Application.Services
             _questionRepository = questionRepository;
         }
 
-        public async Task<IEnumerable<QuestionDto>> GetQuestionsByTopicIdAsync(int topicId, int? currentUserId = null)
+        public async Task<IEnumerable<QuestionDto>> GetQuestionsByTopicIdAsync(
+            int topicId,
+            int? currentUserId = null
+        )
         {
-            var questions = await _questionRepository.GetQuestionsByTopicIdAsync(topicId, currentUserId);
+            var questions = await _questionRepository.GetQuestionsByTopicIdAsync(
+                topicId,
+                currentUserId
+            );
             return questions.Select(q => MapToQuestionDto(q));
         }
 
         public async Task<QuestionDto?> GetQuestionByIdAsync(int id, int? currentUserId = null)
         {
             var q = await _questionRepository.GetQuestionByIdAsync(id, currentUserId);
-            if (q == null) return null;
+            if (q == null)
+                return null;
 
             return MapToQuestionDto(q);
         }
@@ -43,29 +50,11 @@ namespace DigitalStore.Application.Services
                 Option3 = q.Option3,
                 Option4 = q.Option4,
                 CorrectOption = q.CorrectOption,
-                QuestionFullImage = q.QuestionImages.FirstOrDefault(i => i.ImageTypeId == 1)?.ImageUrl,
-                QuestionImages = q.QuestionImages.Select(i => new ContentImageDto
-                {
-                    Id = i.Id,
-                    ImageUrl = i.ImageUrl,
-                    DisplayOrder = i.DisplayOrder,
-                    AltText = i.AltText,
-                    EntityTypeId = i.EntityTypeId,
-                    EntityId = i.EntityId,
-                    ImageTypeId = i.ImageTypeId
-                }).ToList(),
-                QuestionDesigner = q.QuestionDesigner,
-                QuestionYear = q.QuestionYear,
-                DifficultyLevelId = q.DifficultyLevelId,
-                DifficultyLevelName = q.DifficultyLevel?.Name,
-                IsLiked = q.IsLiked,
-                DetailedAnswer = q.DetailedAnswer != null ? new DetailedAnswerDto
-                {
-                    Id = q.DetailedAnswer.Id,
-                    QuestionId = q.DetailedAnswer.QuestionId,
-                    AnswerText = q.DetailedAnswer.AnswerText,
-                    FullAnswerImage = q.DetailedAnswer.AnswerImages.FirstOrDefault(i => i.ImageTypeId == 1)?.ImageUrl,
-                    AnswerImages = q.DetailedAnswer.AnswerImages.Select(i => new ContentImageDto
+                QuestionFullImage = q
+                    .QuestionImages.FirstOrDefault(i => i.ImageTypeId == 1)
+                    ?.ImageUrl,
+                QuestionImages = q
+                    .QuestionImages.Select(i => new ContentImageDto
                     {
                         Id = i.Id,
                         ImageUrl = i.ImageUrl,
@@ -73,12 +62,67 @@ namespace DigitalStore.Application.Services
                         AltText = i.AltText,
                         EntityTypeId = i.EntityTypeId,
                         EntityId = i.EntityId,
-                        ImageTypeId = i.ImageTypeId
-                    }).ToList(),
-                    AnswerAuthor = q.DetailedAnswer.AnswerAuthor,
-                    AnswerYear = q.DetailedAnswer.AnswerYear,
-                    IsLiked = q.DetailedAnswer.IsLiked
-                } : null
+                        ImageTypeId = i.ImageTypeId,
+                    })
+                    .ToList(),
+                Blocks = q
+                    .Blocks.Select(b => new ContentBlockDto
+                    {
+                        Id = b.Id,
+                        EntityTypeId = b.EntityTypeId,
+                        EntityId = b.EntityId,
+                        BlockType = b.BlockType,
+                        DisplayOrder = b.DisplayOrder,
+                        TextContent = b.TextContent,
+                        ContentImageId = b.ContentImageId,
+                        MediaUrl = b.MediaUrl,
+                    })
+                    .ToList(),
+                QuestionDesigner = q.QuestionDesigner,
+                QuestionYear = q.QuestionYear,
+                DifficultyLevelId = q.DifficultyLevelId,
+                DifficultyLevelName = q.DifficultyLevel?.Name,
+                IsLiked = q.IsLiked,
+                DetailedAnswer =
+                    q.DetailedAnswer != null
+                        ? new DetailedAnswerDto
+                        {
+                            Id = q.DetailedAnswer.Id,
+                            QuestionId = q.DetailedAnswer.QuestionId,
+                            AnswerText = q.DetailedAnswer.AnswerText,
+                            FullAnswerImage = q
+                                .DetailedAnswer.AnswerImages.FirstOrDefault(i => i.ImageTypeId == 1)
+                                ?.ImageUrl,
+                            AnswerImages = q
+                                .DetailedAnswer.AnswerImages.Select(i => new ContentImageDto
+                                {
+                                    Id = i.Id,
+                                    ImageUrl = i.ImageUrl,
+                                    DisplayOrder = i.DisplayOrder,
+                                    AltText = i.AltText,
+                                    EntityTypeId = i.EntityTypeId,
+                                    EntityId = i.EntityId,
+                                    ImageTypeId = i.ImageTypeId,
+                                })
+                                .ToList(),
+                            Blocks = q
+                                .DetailedAnswer.Blocks.Select(b => new ContentBlockDto
+                                {
+                                    Id = b.Id,
+                                    EntityTypeId = b.EntityTypeId,
+                                    EntityId = b.EntityId,
+                                    BlockType = b.BlockType,
+                                    DisplayOrder = b.DisplayOrder,
+                                    TextContent = b.TextContent,
+                                    ContentImageId = b.ContentImageId,
+                                    MediaUrl = b.MediaUrl,
+                                })
+                                .ToList(),
+                            AnswerAuthor = q.DetailedAnswer.AnswerAuthor,
+                            AnswerYear = q.DetailedAnswer.AnswerYear,
+                            IsLiked = q.DetailedAnswer.IsLiked,
+                        }
+                        : null,
             };
         }
     }
