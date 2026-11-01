@@ -1,3 +1,5 @@
+
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using DigitalStore.Domain.Entities;
 
@@ -10,5 +12,6 @@ namespace DigitalStore.Domain.Interfaces
         Task UpdateUserAsync(User user);
         Task<User?> GetUserByRefreshTokenAsync(string refreshToken);
         Task<User?> UpdateProfilePictureAsync(int userId, string base64Image);
+        Task<List<string>> GetUserRolesAsync(int userId);
     }
 }

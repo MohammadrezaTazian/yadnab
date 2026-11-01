@@ -1,3 +1,4 @@
+
 using System;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
@@ -13,7 +14,7 @@ namespace DigitalStore.Application.Services
         private readonly IJwtService _jwtService;
 
         public AuthService(
-            IAuthRepository authRepository, 
+            IAuthRepository authRepository,
             IJwtService jwtService)
         {
             _authRepository = authRepository;
@@ -27,15 +28,18 @@ namespace DigitalStore.Application.Services
             return "12345";
         }
 
-        public async Task<UserDto> VerifyOtpAsync(string phoneNumber, string otp)
+        public async Task<UserDto> VerifyOtpAsync(
+            string phoneNumber,
+            string otp)
         {
             if (otp != "12345")
             {
                 throw new Exception("Invalid OTP");
             }
 
-            var user = await _authRepository.GetUserByPhoneNumberAsync(phoneNumber);
-            
+            var user = await _authRepository
+                .GetUserByPhoneNumberAsync(phoneNumber);
+
             if (user == null)
             {
                 user = new User { PhoneNumber = phoneNumber };
@@ -44,14 +48,21 @@ namespace DigitalStore.Application.Services
 
             if (user == null)
             {
-                throw new Exception("Failed to create or retrieve user.");
+                throw new Exception(
+                    "Failed to create or retrieve user.");
             }
 
-            var accessToken = _jwtService.GenerateAccessToken(user);
+            var roles = await _authRepository
+                .GetUserRolesAsync(user.Id);
+
+            var accessToken = _jwtService
+                .GenerateAccessToken(user, roles);
+
             var refreshToken = _jwtService.GenerateRefreshToken();
 
             user.RefreshToken = refreshToken;
             user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
+
             await _authRepository.UpdateUserAsync(user);
 
             return new UserDto
@@ -70,13 +81,22 @@ namespace DigitalStore.Application.Services
 
         public async Task<UserDto> RefreshTokenAsync(string refreshToken)
         {
-            var user = await _authRepository.GetUserByRefreshTokenAsync(refreshToken);
-            if (user == null || user.RefreshTokenExpiryTime <= DateTime.Now)
+            var user = await _authRepository
+                .GetUserByRefreshTokenAsync(refreshToken);
+
+            if (user == null ||
+                user.RefreshTokenExpiryTime <= DateTime.Now)
             {
-                throw new Exception("Invalid or expired refresh token");
+                throw new Exception(
+                    "Invalid or expired refresh token");
             }
 
-            var newAccessToken = _jwtService.GenerateAccessToken(user);
+            var roles = await _authRepository
+                .GetUserRolesAsync(user.Id);
+
+            var newAccessToken = _jwtService
+                .GenerateAccessToken(user, roles);
+
             var newRefreshToken = _jwtService.GenerateRefreshToken();
 
             user.RefreshToken = newRefreshToken;

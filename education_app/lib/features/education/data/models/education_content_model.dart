@@ -1,7 +1,8 @@
-import '../../domain/entities/education_content.dart';
+﻿import '../../domain/entities/education_content.dart';
 
 
-import '../../../quiz/data/models/content_image_model.dart';
+import '../../../content_blocks/data/models/content_image_model.dart';
+import '../../../content_blocks/data/models/content_block_model.dart';
 
 class EducationContentModel extends EducationContent {
   const EducationContentModel({
@@ -15,7 +16,8 @@ class EducationContentModel extends EducationContent {
     required super.createdAt,
     super.isLiked = false,
     required List<ContentImageModel> images,
-  }) : super(images: images);
+    List<ContentBlockModel> blocks = const [],
+  }) : super(images: images, blocks: blocks);
 
   factory EducationContentModel.fromJson(Map<String, dynamic> json) {
     return EducationContentModel(
@@ -32,6 +34,12 @@ class EducationContentModel extends EducationContent {
               ?.map((e) => e is ContentImageModel
                   ? e
                   : ContentImageModel.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          [],
+      blocks: (json['blocks'] as List<dynamic>?)
+              ?.map((e) => e is ContentBlockModel
+                  ? e
+                  : ContentBlockModel.fromJson(Map<String, dynamic>.from(e as Map)))
               .toList() ??
           [],
     );
@@ -58,7 +66,20 @@ class EducationContentModel extends EducationContent {
                   imageTypeId: e.imageTypeId,
                 ).toJson())
           .toList(),
+      'blocks': blocks
+          .map((e) => e is ContentBlockModel
+              ? e.toJson()
+              : ContentBlockModel(
+                  id: e.id,
+                  blockType: e.blockType,
+                  displayOrder: e.displayOrder,
+                  textContent: e.textContent,
+                  contentImageId: e.contentImageId,
+                  mediaUrl: e.mediaUrl,
+                ).toJson())
+          .toList(),
       'isLiked': isLiked,
     };
   }
 }
+

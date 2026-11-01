@@ -43,6 +43,79 @@ CREATE TABLE Users (
 );
 GO
 
+
+-- =============================================
+-- Content Management Roles
+-- =============================================
+
+IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Roles
+    (
+        Id INT IDENTITY(1,1) NOT NULL,
+        Name NVARCHAR(100) NOT NULL,
+
+        CONSTRAINT PK_Roles PRIMARY KEY (Id),
+        CONSTRAINT UQ_Roles_Name UNIQUE (Name)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.UserRoles', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.UserRoles
+    (
+        UserId INT NOT NULL,
+        RoleId INT NOT NULL,
+
+        CONSTRAINT PK_UserRoles
+            PRIMARY KEY (UserId, RoleId),
+
+        CONSTRAINT FK_UserRoles_Users
+            FOREIGN KEY (UserId)
+            REFERENCES dbo.Users(Id),
+
+        CONSTRAINT FK_UserRoles_Roles
+            FOREIGN KEY (RoleId)
+            REFERENCES dbo.Roles(Id)
+    );
+END
+GO
+
+-- Create the special role if it does not exist.
+IF NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.Roles
+    WHERE Name = N'ContentManager'
+)
+BEGIN
+    INSERT INTO dbo.Roles (Name)
+    VALUES (N'ContentManager');
+END
+GO
+
+
+-- =============================================
+-- Get special roles assigned to a user
+-- =============================================
+
+CREATE OR ALTER PROCEDURE dbo.sp_GetUserRoles
+    @UserId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT r.Name AS RoleName
+    FROM dbo.UserRoles AS ur
+    INNER JOIN dbo.Roles AS r
+        ON r.Id = ur.RoleId
+    WHERE ur.UserId = @UserId
+    ORDER BY r.Name;
+END
+GO
+
+
 -- Settings Table
 CREATE TABLE Settings (
     Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -825,6 +898,719 @@ BEGIN
 END
 GO
 
+/* =========================================================
+   Create Question + Images + Content Blocks
+   EntityTypeId = 1
+   ========================================================= */
+CREATE OR ALTER PROCEDURE dbo.sp_CreateQuestionWithBlocks
+    @TopicId INT,
+    @QuestionText NVARCHAR(MAX),
+    @Option1 NVARCHAR(MAX),
+    @Option2 NVARCHAR(MAX),
+    @Option3 NVARCHAR(MAX),
+    @Option4 NVARCHAR(MAX),
+    @CorrectOption INT,
+    @DifficultyLevelId INT,
+    @QuestionDesigner NVARCHAR(100) = NULL,
+    @QuestionYear INT = NULL,
+    @ImagesJson NVARCHAR(MAX) = N'[]',
+    @BlocksJson NVARCHAR(MAX) = N'[]'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF @CorrectOption NOT BETWEEN 1 AND 4
+        THROW 50001, 'CorrectOption must be between 1 and 4.', 1;
+
+    IF ISJSON(@ImagesJson) <> 1 OR LEFT(LTRIM(@ImagesJson), 1) <> '['
+        THROW 50002, 'ImagesJson must be a valid JSON array.', 1;
+
+    IF ISJSON(@BlocksJson) <> 1 OR LEFT(LTRIM(@BlocksJson), 1) <> '['
+        THROW 50003, 'BlocksJson must be a valid JSON array.', 1;
+
+    DECLARE @Images TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ImageUrl NVARCHAR(500) NOT NULL,
+        AltText NVARCHAR(200) NULL,
+        DisplayOrder INT NOT NULL,
+        ImageTypeId INT NOT NULL
+    );
+
+    DECLARE @Blocks TABLE
+    (
+        BlockType NVARCHAR(20) NOT NULL,
+        DisplayOrder INT NOT NULL,
+        TextContent NVARCHAR(MAX) NULL,
+        FileKey NVARCHAR(100) NULL,
+        MediaUrl NVARCHAR(MAX) NULL
+    );
+
+    DECLARE @ImageMap TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ContentImageId INT NOT NULL
+    );
+
+    INSERT INTO @Images
+    (
+        FileKey, ImageUrl, AltText, DisplayOrder, ImageTypeId
+    )
+    SELECT
+        FileKey,
+        ImageUrl,
+        AltText,
+        DisplayOrder,
+        ISNULL(ImageTypeId, 6)
+    FROM OPENJSON(@ImagesJson)
+    WITH
+    (
+        FileKey NVARCHAR(100) '$.fileKey',
+        ImageUrl NVARCHAR(500) '$.imageUrl',
+        AltText NVARCHAR(200) '$.altText',
+        DisplayOrder INT '$.displayOrder',
+        ImageTypeId INT '$.imageTypeId'
+    );
+
+    INSERT INTO @Blocks
+    (
+        BlockType, DisplayOrder, TextContent, FileKey, MediaUrl
+    )
+    SELECT
+        BlockType,
+        DisplayOrder,
+        TextContent,
+        FileKey,
+        MediaUrl
+    FROM OPENJSON(@BlocksJson)
+    WITH
+    (
+        BlockType NVARCHAR(20) '$.blockType',
+        DisplayOrder INT '$.displayOrder',
+        TextContent NVARCHAR(MAX) '$.textContent',
+        FileKey NVARCHAR(100) '$.fileKey',
+        MediaUrl NVARCHAR(MAX) '$.mediaUrl'
+    );
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Images
+        WHERE FileKey IS NULL
+           OR ImageUrl IS NULL
+           OR LTRIM(RTRIM(ImageUrl)) = ''
+           OR DisplayOrder < 0
+    )
+        THROW 50004, 'Invalid image data.', 1;
+
+    IF EXISTS
+    (
+        SELECT FileKey
+        FROM @Images
+        GROUP BY FileKey
+        HAVING COUNT(*) > 1
+    )
+        THROW 50005, 'Duplicate image fileKey.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks
+        WHERE BlockType NOT IN ('text', 'latex', 'image', 'video')
+           OR DisplayOrder < 0
+           OR
+           (
+               BlockType IN ('text', 'latex')
+               AND (TextContent IS NULL OR FileKey IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'image'
+               AND (FileKey IS NULL OR TextContent IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'video'
+               AND (MediaUrl IS NULL OR TextContent IS NOT NULL OR FileKey IS NOT NULL)
+           )
+    )
+        THROW 50006, 'Invalid content block data.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks B
+        WHERE B.BlockType = 'image'
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM @Images I
+              WHERE I.FileKey = B.FileKey
+          )
+    )
+        THROW 50007, 'An image block references an unknown fileKey.', 1;
+
+    DECLARE @QuestionId INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.Questions
+        (
+            TopicId,
+            QuestionText,
+            Option1,
+            Option2,
+            Option3,
+            Option4,
+            CorrectOption,
+            DifficultyLevelId,
+            QuestionDesigner,
+            QuestionYear
+        )
+        VALUES
+        (
+            @TopicId,
+            @QuestionText,
+            @Option1,
+            @Option2,
+            @Option3,
+            @Option4,
+            @CorrectOption,
+            @DifficultyLevelId,
+            @QuestionDesigner,
+            @QuestionYear
+        );
+
+        SET @QuestionId = CONVERT(INT, SCOPE_IDENTITY());
+
+        MERGE dbo.ContentImages AS Target
+        USING @Images AS Source
+            ON 1 = 0
+        WHEN NOT MATCHED THEN
+            INSERT
+            (
+                ImageUrl,
+                DisplayOrder,
+                AltText,
+                EntityTypeId,
+                EntityId,
+                ImageTypeId
+            )
+            VALUES
+            (
+                Source.ImageUrl,
+                Source.DisplayOrder,
+                Source.AltText,
+                1,
+                @QuestionId,
+                Source.ImageTypeId
+            )
+        OUTPUT
+            Source.FileKey,
+            INSERTED.Id
+        INTO @ImageMap (FileKey, ContentImageId);
+
+        INSERT INTO dbo.ContentBlocks
+        (
+            EntityTypeId,
+            EntityId,
+            BlockType,
+            DisplayOrder,
+            TextContent,
+            ContentImageId,
+            MediaUrl
+        )
+        SELECT
+            1,
+            @QuestionId,
+            B.BlockType,
+            B.DisplayOrder,
+            B.TextContent,
+            M.ContentImageId,
+            B.MediaUrl
+        FROM @Blocks B
+        LEFT JOIN @ImageMap M
+            ON M.FileKey = B.FileKey;
+
+        COMMIT TRANSACTION;
+
+        SELECT @QuestionId AS Id;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
+END;
+GO
+
+
+/* =========================================================
+   Create Detailed Answer + Images + Content Blocks
+   EntityTypeId = 2
+   ========================================================= */
+CREATE OR ALTER PROCEDURE dbo.sp_CreateDetailedAnswerWithBlocks
+    @QuestionId INT,
+    @AnswerText NVARCHAR(MAX) = NULL,
+    @AnswerAuthor NVARCHAR(100) = NULL,
+    @AnswerYear INT = NULL,
+    @ImagesJson NVARCHAR(MAX) = N'[]',
+    @BlocksJson NVARCHAR(MAX) = N'[]'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF ISJSON(@ImagesJson) <> 1 OR LEFT(LTRIM(@ImagesJson), 1) <> '['
+        THROW 50101, 'ImagesJson must be a valid JSON array.', 1;
+
+    IF ISJSON(@BlocksJson) <> 1 OR LEFT(LTRIM(@BlocksJson), 1) <> '['
+        THROW 50102, 'BlocksJson must be a valid JSON array.', 1;
+
+    DECLARE @Images TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ImageUrl NVARCHAR(500) NOT NULL,
+        AltText NVARCHAR(200) NULL,
+        DisplayOrder INT NOT NULL,
+        ImageTypeId INT NOT NULL
+    );
+
+    DECLARE @Blocks TABLE
+    (
+        BlockType NVARCHAR(20) NOT NULL,
+        DisplayOrder INT NOT NULL,
+        TextContent NVARCHAR(MAX) NULL,
+        FileKey NVARCHAR(100) NULL,
+        MediaUrl NVARCHAR(MAX) NULL
+    );
+
+    DECLARE @ImageMap TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ContentImageId INT NOT NULL
+    );
+
+    INSERT INTO @Images
+    (
+        FileKey, ImageUrl, AltText, DisplayOrder, ImageTypeId
+    )
+    SELECT
+        FileKey,
+        ImageUrl,
+        AltText,
+        DisplayOrder,
+        ISNULL(ImageTypeId, 6)
+    FROM OPENJSON(@ImagesJson)
+    WITH
+    (
+        FileKey NVARCHAR(100) '$.fileKey',
+        ImageUrl NVARCHAR(500) '$.imageUrl',
+        AltText NVARCHAR(200) '$.altText',
+        DisplayOrder INT '$.displayOrder',
+        ImageTypeId INT '$.imageTypeId'
+    );
+
+    INSERT INTO @Blocks
+    (
+        BlockType, DisplayOrder, TextContent, FileKey, MediaUrl
+    )
+    SELECT
+        BlockType,
+        DisplayOrder,
+        TextContent,
+        FileKey,
+        MediaUrl
+    FROM OPENJSON(@BlocksJson)
+    WITH
+    (
+        BlockType NVARCHAR(20) '$.blockType',
+        DisplayOrder INT '$.displayOrder',
+        TextContent NVARCHAR(MAX) '$.textContent',
+        FileKey NVARCHAR(100) '$.fileKey',
+        MediaUrl NVARCHAR(MAX) '$.mediaUrl'
+    );
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Images
+        WHERE FileKey IS NULL
+           OR ImageUrl IS NULL
+           OR LTRIM(RTRIM(ImageUrl)) = ''
+           OR DisplayOrder < 0
+    )
+        THROW 50103, 'Invalid image data.', 1;
+
+    IF EXISTS
+    (
+        SELECT FileKey
+        FROM @Images
+        GROUP BY FileKey
+        HAVING COUNT(*) > 1
+    )
+        THROW 50104, 'Duplicate image fileKey.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks
+        WHERE BlockType NOT IN ('text', 'latex', 'image', 'video')
+           OR DisplayOrder < 0
+           OR
+           (
+               BlockType IN ('text', 'latex')
+               AND (TextContent IS NULL OR FileKey IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'image'
+               AND (FileKey IS NULL OR TextContent IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'video'
+               AND (MediaUrl IS NULL OR TextContent IS NOT NULL OR FileKey IS NOT NULL)
+           )
+    )
+        THROW 50105, 'Invalid content block data.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks B
+        WHERE B.BlockType = 'image'
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM @Images I
+              WHERE I.FileKey = B.FileKey
+          )
+    )
+        THROW 50106, 'An image block references an unknown fileKey.', 1;
+
+    DECLARE @AnswerId INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.DetailedAnswers
+        (
+            QuestionId,
+            AnswerText,
+            AnswerAuthor,
+            AnswerYear
+        )
+        VALUES
+        (
+            @QuestionId,
+            @AnswerText,
+            @AnswerAuthor,
+            @AnswerYear
+        );
+
+        SET @AnswerId = CONVERT(INT, SCOPE_IDENTITY());
+
+        MERGE dbo.ContentImages AS Target
+        USING @Images AS Source
+            ON 1 = 0
+        WHEN NOT MATCHED THEN
+            INSERT
+            (
+                ImageUrl,
+                DisplayOrder,
+                AltText,
+                EntityTypeId,
+                EntityId,
+                ImageTypeId
+            )
+            VALUES
+            (
+                Source.ImageUrl,
+                Source.DisplayOrder,
+                Source.AltText,
+                2,
+                @AnswerId,
+                Source.ImageTypeId
+            )
+        OUTPUT
+            Source.FileKey,
+            INSERTED.Id
+        INTO @ImageMap (FileKey, ContentImageId);
+
+        INSERT INTO dbo.ContentBlocks
+        (
+            EntityTypeId,
+            EntityId,
+            BlockType,
+            DisplayOrder,
+            TextContent,
+            ContentImageId,
+            MediaUrl
+        )
+        SELECT
+            2,
+            @AnswerId,
+            B.BlockType,
+            B.DisplayOrder,
+            B.TextContent,
+            M.ContentImageId,
+            B.MediaUrl
+        FROM @Blocks B
+        LEFT JOIN @ImageMap M
+            ON M.FileKey = B.FileKey;
+
+        COMMIT TRANSACTION;
+
+        SELECT @AnswerId AS Id;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
+END;
+GO
+
+
+/* =========================================================
+   Create Education Content + Images + Content Blocks
+   EntityTypeId = 3
+   ========================================================= */
+CREATE OR ALTER PROCEDURE dbo.sp_CreateEducationContentWithBlocks
+    @TopicId INT,
+    @Title NVARCHAR(200),
+    @ContentText NVARCHAR(MAX) = NULL,
+    @MediaUrl NVARCHAR(MAX) = NULL,
+    @MediaType NVARCHAR(50) = NULL,
+    @TeacherName NVARCHAR(100) = NULL,
+    @ImagesJson NVARCHAR(MAX) = N'[]',
+    @BlocksJson NVARCHAR(MAX) = N'[]'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF ISJSON(@ImagesJson) <> 1 OR LEFT(LTRIM(@ImagesJson), 1) <> '['
+        THROW 50201, 'ImagesJson must be a valid JSON array.', 1;
+
+    IF ISJSON(@BlocksJson) <> 1 OR LEFT(LTRIM(@BlocksJson), 1) <> '['
+        THROW 50202, 'BlocksJson must be a valid JSON array.', 1;
+
+    DECLARE @Images TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ImageUrl NVARCHAR(500) NOT NULL,
+        AltText NVARCHAR(200) NULL,
+        DisplayOrder INT NOT NULL,
+        ImageTypeId INT NOT NULL
+    );
+
+    DECLARE @Blocks TABLE
+    (
+        BlockType NVARCHAR(20) NOT NULL,
+        DisplayOrder INT NOT NULL,
+        TextContent NVARCHAR(MAX) NULL,
+        FileKey NVARCHAR(100) NULL,
+        MediaUrl NVARCHAR(MAX) NULL
+    );
+
+    DECLARE @ImageMap TABLE
+    (
+        FileKey NVARCHAR(100) NOT NULL,
+        ContentImageId INT NOT NULL
+    );
+
+    INSERT INTO @Images
+    (
+        FileKey, ImageUrl, AltText, DisplayOrder, ImageTypeId
+    )
+    SELECT
+        FileKey,
+        ImageUrl,
+        AltText,
+        DisplayOrder,
+        ISNULL(ImageTypeId, 6)
+    FROM OPENJSON(@ImagesJson)
+    WITH
+    (
+        FileKey NVARCHAR(100) '$.fileKey',
+        ImageUrl NVARCHAR(500) '$.imageUrl',
+        AltText NVARCHAR(200) '$.altText',
+        DisplayOrder INT '$.displayOrder',
+        ImageTypeId INT '$.imageTypeId'
+    );
+
+    INSERT INTO @Blocks
+    (
+        BlockType, DisplayOrder, TextContent, FileKey, MediaUrl
+    )
+    SELECT
+        BlockType,
+        DisplayOrder,
+        TextContent,
+        FileKey,
+        MediaUrl
+    FROM OPENJSON(@BlocksJson)
+    WITH
+    (
+        BlockType NVARCHAR(20) '$.blockType',
+        DisplayOrder INT '$.displayOrder',
+        TextContent NVARCHAR(MAX) '$.textContent',
+        FileKey NVARCHAR(100) '$.fileKey',
+        MediaUrl NVARCHAR(MAX) '$.mediaUrl'
+    );
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Images
+        WHERE FileKey IS NULL
+           OR ImageUrl IS NULL
+           OR LTRIM(RTRIM(ImageUrl)) = ''
+           OR DisplayOrder < 0
+    )
+        THROW 50203, 'Invalid image data.', 1;
+
+    IF EXISTS
+    (
+        SELECT FileKey
+        FROM @Images
+        GROUP BY FileKey
+        HAVING COUNT(*) > 1
+    )
+        THROW 50204, 'Duplicate image fileKey.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks
+        WHERE BlockType NOT IN ('text', 'latex', 'image', 'video')
+           OR DisplayOrder < 0
+           OR
+           (
+               BlockType IN ('text', 'latex')
+               AND (TextContent IS NULL OR FileKey IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'image'
+               AND (FileKey IS NULL OR TextContent IS NOT NULL OR MediaUrl IS NOT NULL)
+           )
+           OR
+           (
+               BlockType = 'video'
+               AND (MediaUrl IS NULL OR TextContent IS NOT NULL OR FileKey IS NOT NULL)
+           )
+    )
+        THROW 50205, 'Invalid content block data.', 1;
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks B
+        WHERE B.BlockType = 'image'
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM @Images I
+              WHERE I.FileKey = B.FileKey
+          )
+    )
+        THROW 50206, 'An image block references an unknown fileKey.', 1;
+
+    DECLARE @EducationContentId INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.EducationContents
+        (
+            TopicId,
+            Title,
+            ContentText,
+            MediaUrl,
+            MediaType,
+            TeacherName
+        )
+        VALUES
+        (
+            @TopicId,
+            @Title,
+            @ContentText,
+            @MediaUrl,
+            @MediaType,
+            @TeacherName
+        );
+
+        SET @EducationContentId = CONVERT(INT, SCOPE_IDENTITY());
+
+        MERGE dbo.ContentImages AS Target
+        USING @Images AS Source
+            ON 1 = 0
+        WHEN NOT MATCHED THEN
+            INSERT
+            (
+                ImageUrl,
+                DisplayOrder,
+                AltText,
+                EntityTypeId,
+                EntityId,
+                ImageTypeId
+            )
+            VALUES
+            (
+                Source.ImageUrl,
+                Source.DisplayOrder,
+                Source.AltText,
+                3,
+                @EducationContentId,
+                Source.ImageTypeId
+            )
+        OUTPUT
+            Source.FileKey,
+            INSERTED.Id
+        INTO @ImageMap (FileKey, ContentImageId);
+
+        INSERT INTO dbo.ContentBlocks
+        (
+            EntityTypeId,
+            EntityId,
+            BlockType,
+            DisplayOrder,
+            TextContent,
+            ContentImageId,
+            MediaUrl
+        )
+        SELECT
+            3,
+            @EducationContentId,
+            B.BlockType,
+            B.DisplayOrder,
+            B.TextContent,
+            M.ContentImageId,
+            B.MediaUrl
+        FROM @Blocks B
+        LEFT JOIN @ImageMap M
+            ON M.FileKey = B.FileKey;
+
+        COMMIT TRANSACTION;
+
+        SELECT @EducationContentId AS Id;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH
+END;
+GO
+
 -- =============================================
 -- 3. Seed Data
 -- =============================================
@@ -1181,5 +1967,53 @@ VALUES
 ('/images/questions/mitochondria_diagram.svg', 1, N'تصویر یاخته', 3, @EduContentId1),
 ('/images/questions/mitochondria_diagram.svg', 0, N'شبکه آندوپلاسمی', 3, @EduContentId2);
 GO
+
+
+
+-- =============================================
+-- Assign initial ContentManager
+-- =============================================
+
+DECLARE @ManagerPhoneNumber NVARCHAR(20) = N'09351881492';
+DECLARE @ManagerUserId INT;
+DECLARE @ContentManagerRoleId INT;
+
+SELECT @ManagerUserId = Id
+FROM dbo.Users
+WHERE PhoneNumber = @ManagerPhoneNumber;
+
+IF @ManagerUserId IS NULL
+BEGIN
+    THROW 51001,
+        'Initial ContentManager user was not found. No user was created.',
+        1;
+END;
+
+SELECT @ContentManagerRoleId = Id
+FROM dbo.Roles
+WHERE Name = N'ContentManager';
+
+IF @ContentManagerRoleId IS NULL
+BEGIN
+    THROW 51002,
+        'ContentManager role was not found.',
+        1;
+END;
+
+IF NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.UserRoles
+    WHERE UserId = @ManagerUserId
+      AND RoleId = @ContentManagerRoleId
+)
+BEGIN
+    INSERT INTO dbo.UserRoles (UserId, RoleId)
+    VALUES (@ManagerUserId, @ContentManagerRoleId);
+END;
+
+PRINT 'ContentManager role assigned successfully.';
+GO
+
 
 PRINT 'Database setup completed successfully.';

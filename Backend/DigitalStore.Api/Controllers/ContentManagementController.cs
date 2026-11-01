@@ -1,3 +1,5 @@
+﻿using System;
+using System.Text.Json;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
 using DigitalStore.Application.Interfaces;
@@ -29,7 +31,7 @@ namespace DigitalStore.Api.Controllers
         }
 
         [HttpPost("upload")]
-        [Authorize]
+        [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> UploadImage([FromForm] UploadContentImageDto uploadDto)
         {
             if (uploadDto.ImageFile == null)
@@ -42,5 +44,71 @@ namespace DigitalStore.Api.Controllers
 
             return Ok(result);
         }
+
+        [HttpPost("questions")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> CreateQuestion(
+            [FromForm] ContentManagementFormDto form)
+        {
+            try
+            {
+                int id = await _service.CreateQuestionAsync(form);
+                return StatusCode(201, new { id });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
+
+        [HttpPost("questions/{questionId:int}/detailed-answer")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> CreateDetailedAnswer(
+            int questionId,
+            [FromForm] ContentManagementFormDto form)
+        {
+            if (questionId <= 0)
+                return BadRequest(new { message = "Invalid question ID." });
+
+            try
+            {
+                int id = await _service.CreateDetailedAnswerAsync(questionId, form);
+                return StatusCode(201, new { id });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
+
+        [HttpPost("education-contents")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> CreateEducationContent(
+            [FromForm] ContentManagementFormDto form)
+        {
+            try
+            {
+                int id = await _service.CreateEducationContentAsync(form);
+                return StatusCode(201, new { id });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
     }
 }
+
+

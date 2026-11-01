@@ -1,5 +1,6 @@
-import '../../domain/entities/detailed_answer.dart';
-import 'content_image_model.dart';
+﻿import '../../domain/entities/detailed_answer.dart';
+import '../../../content_blocks/data/models/content_image_model.dart';
+import '../../../content_blocks/data/models/content_block_model.dart';
 
 class DetailedAnswerModel extends DetailedAnswer {
   const DetailedAnswerModel({
@@ -11,7 +12,8 @@ class DetailedAnswerModel extends DetailedAnswer {
     super.answerAuthor,
     required super.answerYear,
     super.isLiked = false,
-  }) : super(answerImages: answerImages);
+    List<ContentBlockModel> blocks = const [],
+  }) : super(answerImages: answerImages, blocks: blocks);
 
   factory DetailedAnswerModel.fromJson(Map<String, dynamic> json) {
     return DetailedAnswerModel(
@@ -28,6 +30,12 @@ class DetailedAnswerModel extends DetailedAnswer {
       answerAuthor: json['answerAuthor'] as String?,
       answerYear: (json['answerYear'] as num?)?.toInt() ?? 0,
       isLiked: json['isLiked'] as bool? ?? false,
+      blocks: (json['blocks'] as List<dynamic>?)
+              ?.map((e) => e is ContentBlockModel
+                  ? e
+                  : ContentBlockModel.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          [],
     );
   }
 
@@ -37,11 +45,11 @@ class DetailedAnswerModel extends DetailedAnswer {
       'questionId': questionId,
       'answerText': answerText,
       'fullAnswerImage': fullAnswerImage,
-      'answerImages': answerImages
-          .map((e) => (e as ContentImageModel).toJson())
-          .toList(),
+      'answerImages': answerImages.map((e) => e is ContentImageModel ? e.toJson() : ContentImageModel(id: e.id, imageUrl: e.imageUrl, displayOrder: e.displayOrder, altText: e.altText, imageTypeId: e.imageTypeId).toJson()).toList(),
       'answerAuthor': answerAuthor,
       'answerYear': answerYear,
+      'blocks': blocks.map((e) => e is ContentBlockModel ? e.toJson() : ContentBlockModel(id: e.id, blockType: e.blockType, displayOrder: e.displayOrder, textContent: e.textContent, contentImageId: e.contentImageId, mediaUrl: e.mediaUrl).toJson()).toList(),
     };
   }
 }
+

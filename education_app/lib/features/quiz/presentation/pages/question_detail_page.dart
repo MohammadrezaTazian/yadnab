@@ -1,7 +1,8 @@
-import 'package:education_app/features/quiz/domain/entities/question.dart';
+﻿import 'package:education_app/features/quiz/domain/entities/question.dart';
 import 'package:education_app/l10n/app_localizations.dart';
 import 'package:education_app/features/quiz/domain/entities/detailed_answer.dart';
 import 'package:education_app/shared/widgets/latex_text.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:education_app/injection_container.dart';
@@ -421,34 +422,41 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                       // Question Content based on selected View Mode
                       if (_questionViewMode == 0) ...[
                         // --- TEXT MODE ---
-                        LatexText(
-                          _currentQuestion.questionText,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                        if (_currentQuestion.blocks.isNotEmpty) ...[
+                          ContentBlocksRenderer(
+                            blocks: _currentQuestion.blocks,
+                            images: _currentQuestion.questionImages,
                           ),
-                        ),
-
-                        // Embedded Content Images (excluding full page)
-                        if (_currentQuestion.contentImages.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            height: 180,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _currentQuestion.contentImages.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (context, index) {
-                                final image =
-                                    _currentQuestion.contentImages[index];
-                                return _buildImage(
-                                  image.imageUrl,
-                                  180,
-                                  colorScheme,
-                                );
-                              },
+                        ] else ...[
+                          LatexText(
+                            _currentQuestion.questionText,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
+
+                          // Embedded Content Images (excluding full page)
+                          if (_currentQuestion.contentImages.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              height: 180,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _currentQuestion.contentImages.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (context, index) {
+                                  final image =
+                                      _currentQuestion.contentImages[index];
+                                  return _buildImage(
+                                    image.imageUrl,
+                                    180,
+                                    colorScheme,
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ],
                       ] else ...[
                         // --- FULL IMAGE MODE ---
@@ -695,23 +703,30 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
           const SizedBox(height: 12),
 
           if (_answerViewMode == 0 || !hasAnswerFullImage) ...[
-            LatexText(answer.answerText, style: textTheme.bodyMedium),
-
-            // Answer Images
-            if (answer.contentImages.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 150,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: answer.contentImages.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final image = answer.contentImages[index];
-                    return _buildImage(image.imageUrl, 150, colorScheme);
-                  },
-                ),
+            if (answer.blocks.isNotEmpty) ...[
+              ContentBlocksRenderer(
+                blocks: answer.blocks,
+                images: answer.answerImages,
               ),
+            ] else ...[
+              LatexText(answer.answerText, style: textTheme.bodyMedium),
+
+              // Answer Images
+              if (answer.contentImages.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 150,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: answer.contentImages.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final image = answer.contentImages[index];
+                      return _buildImage(image.imageUrl, 150, colorScheme);
+                    },
+                  ),
+                ),
+              ],
             ],
           ] else ...[
             _buildZoomableImageCard(
@@ -1042,7 +1057,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
       textColor = AppColors.onPrimary;
     }
 
-    final persianNumbers = ['۰', '۱', '۲', '۳', '۴'];
+    final persianNumbers = ['Û°', 'Û±', 'Û²', 'Û³', 'Û´'];
     final numberText = index >= 1 && index <= 4
         ? persianNumbers[index]
         : '$index';

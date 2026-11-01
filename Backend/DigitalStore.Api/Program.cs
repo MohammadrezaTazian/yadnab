@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using DigitalStore.Application.Interfaces;
 using DigitalStore.Application.Services;
 using DigitalStore.Domain.Interfaces;
@@ -49,6 +49,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSwaggerGen(c =>
 {
+    c.OperationFilter<DigitalStore.Api.Swagger.ContentManagementFormOperationFilter>();
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "DigitalStore API", Version = "v1" });
     c.AddSecurityDefinition(
         "Bearer",
@@ -202,3 +203,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+

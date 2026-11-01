@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
 
@@ -8,5 +8,14 @@ namespace DigitalStore.Application.Interfaces
     {
         Task<List<EntitySearchResultDto>> SearchEntitiesAsync(int entityTypeId, string? searchText);
         Task<ContentImageDto?> UploadImageAsync(UploadContentImageDto uploadDto, string? webRootPath = null);
+
+        Task<int> CreateQuestionAsync(ContentManagementFormDto form);
+
+        Task<int> CreateDetailedAnswerAsync(
+            int questionId,
+            ContentManagementFormDto form);
+
+        Task<int> CreateEducationContentAsync(ContentManagementFormDto form);
     }
 }
+

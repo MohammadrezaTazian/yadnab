@@ -1,6 +1,7 @@
-import '../../domain/entities/question.dart';
+﻿import '../../domain/entities/question.dart';
 import 'detailed_answer_model.dart';
-import 'content_image_model.dart';
+import '../../../content_blocks/data/models/content_image_model.dart';
+import '../../../content_blocks/data/models/content_block_model.dart';
 
 class QuestionModel extends Question {
   const QuestionModel({
@@ -20,6 +21,7 @@ class QuestionModel extends Question {
     super.difficultyLevelName,
     DetailedAnswerModel? detailedAnswer,
     super.isLiked = false,
+    super.blocks = const [],
   }) : super(questionImages: questionImages, detailedAnswer: detailedAnswer);
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,14 @@ class QuestionModel extends Question {
               : DetailedAnswerModel.fromJson(Map<String, dynamic>.from(json['detailedAnswer'] as Map)))
           : null,
       isLiked: json['isLiked'] as bool? ?? false,
+      blocks: (json['blocks'] as List<dynamic>?)
+              ?.map((e) => e is ContentBlockModel
+                  ? e
+                  : ContentBlockModel.fromJson(
+                      Map<String, dynamic>.from(e as Map),
+                    ))
+              .toList() ??
+          [],
     );
   }
 
@@ -100,9 +110,25 @@ class QuestionModel extends Question {
                   answerAuthor: detailedAnswer!.answerAuthor,
                   answerYear: detailedAnswer!.answerYear,
                   isLiked: detailedAnswer!.isLiked,
+                  blocks: detailedAnswer!.blocks.map((block) => block is ContentBlockModel
+                      ? block
+                      : ContentBlockModel(id: block.id, blockType: block.blockType, displayOrder: block.displayOrder, textContent: block.textContent, contentImageId: block.contentImageId, mediaUrl: block.mediaUrl)).toList(),
                 ).toJson()
               : null),
       'isLiked': isLiked,
+      'blocks': blocks
+          .map((e) => e is ContentBlockModel
+              ? e.toJson()
+              : ContentBlockModel(
+                  id: e.id,
+                  blockType: e.blockType,
+                  displayOrder: e.displayOrder,
+                  textContent: e.textContent,
+                  contentImageId: e.contentImageId,
+                  mediaUrl: e.mediaUrl,
+                ).toJson())
+          .toList(),
     };
   }
 }
+

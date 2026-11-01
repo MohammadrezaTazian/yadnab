@@ -1,5 +1,6 @@
-import 'package:equatable/equatable.dart';
-import '../../../quiz/domain/entities/content_image.dart';
+﻿import 'package:equatable/equatable.dart';
+import '../../../content_blocks/domain/entities/content_image.dart';
+import '../../../content_blocks/domain/entities/content_block.dart';
 
 class EducationContent extends Equatable {
   final int id;
@@ -12,6 +13,7 @@ class EducationContent extends Equatable {
   final String createdAt;
   final bool isLiked;
   final List<ContentImage> images;
+  final List<ContentBlock> blocks;
 
   const EducationContent({
     required this.id,
@@ -24,6 +26,7 @@ class EducationContent extends Equatable {
     required this.createdAt,
     this.isLiked = false,
     required this.images,
+    this.blocks = const [],
   });
 
   EducationContent copyWith({
@@ -37,6 +40,7 @@ class EducationContent extends Equatable {
     String? createdAt,
     bool? isLiked,
     List<ContentImage>? images,
+    List<ContentBlock>? blocks,
   }) {
     return EducationContent(
       id: id ?? this.id,
@@ -49,6 +53,7 @@ class EducationContent extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       isLiked: isLiked ?? this.isLiked,
       images: images ?? this.images,
+      blocks: blocks ?? this.blocks,
     );
   }
 
@@ -64,6 +69,8 @@ class EducationContent extends Equatable {
         createdAt,
         isLiked,
         images,
+        blocks,
       ];
 }
+
 

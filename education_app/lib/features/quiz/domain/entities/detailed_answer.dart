@@ -1,5 +1,6 @@
-import 'package:equatable/equatable.dart';
-import 'content_image.dart';
+﻿import 'package:equatable/equatable.dart';
+import '../../../content_blocks/domain/entities/content_image.dart';
+import '../../../content_blocks/domain/entities/content_block.dart';
 
 class DetailedAnswer extends Equatable {
   final int id;
@@ -10,6 +11,7 @@ class DetailedAnswer extends Equatable {
   final String? answerAuthor;
   final int answerYear;
   final bool isLiked;
+  final List<ContentBlock> blocks;
 
   const DetailedAnswer({
     required this.id,
@@ -20,6 +22,7 @@ class DetailedAnswer extends Equatable {
     this.answerAuthor,
     required this.answerYear,
     this.isLiked = false,
+    this.blocks = const [],
   });
 
   /// Returns the full-page image URL if available
@@ -42,6 +45,7 @@ class DetailedAnswer extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, questionId, answerText, fullAnswerImage, answerImages, answerAuthor, answerYear, isLiked
+    id, questionId, answerText, fullAnswerImage, answerImages, answerAuthor, answerYear, isLiked, blocks
   ];
 }
+

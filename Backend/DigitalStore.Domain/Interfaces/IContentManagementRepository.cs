@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using DigitalStore.Domain.Entities;
 
@@ -8,5 +8,38 @@ namespace DigitalStore.Domain.Interfaces
     {
         Task<List<EntitySearchResult>> SearchEntitiesAsync(int entityTypeId, string? searchText);
         Task<ContentImage?> AddContentImageAsync(int entityTypeId, int entityId, string imageUrl, string? altText, int displayOrder, int imageTypeId = 6);
+
+        Task<int> CreateQuestionAsync(
+            int topicId,
+            string questionText,
+            string option1,
+            string option2,
+            string option3,
+            string option4,
+            int correctOption,
+            int difficultyLevelId,
+            string? questionDesigner,
+            int? questionYear,
+            string imagesJson,
+            string blocksJson);
+
+        Task<int> CreateDetailedAnswerAsync(
+            int questionId,
+            string? answerText,
+            string? answerAuthor,
+            int? answerYear,
+            string imagesJson,
+            string blocksJson);
+
+        Task<int> CreateEducationContentAsync(
+            int topicId,
+            string title,
+            string? contentText,
+            string? mediaUrl,
+            string? mediaType,
+            string? teacherName,
+            string imagesJson,
+            string blocksJson);
     }
 }
+

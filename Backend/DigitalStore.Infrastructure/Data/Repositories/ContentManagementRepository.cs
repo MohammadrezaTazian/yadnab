@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -126,6 +126,140 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             }
 
             return newImage;
+        }
+
+        public async Task<int> CreateQuestionAsync(
+            int topicId,
+            string questionText,
+            string option1,
+            string option2,
+            string option3,
+            string option4,
+            int correctOption,
+            int difficultyLevelId,
+            string? questionDesigner,
+            int? questionYear,
+            string imagesJson,
+            string blocksJson)
+        {
+            return await ExecuteCreateProcedureAsync(
+                "dbo.sp_CreateQuestionWithBlocks",
+                new SqlParameter("@TopicId", topicId),
+                new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, -1) { Value = questionText },
+                new SqlParameter("@Option1", System.Data.SqlDbType.NVarChar, -1) { Value = option1 },
+                new SqlParameter("@Option2", System.Data.SqlDbType.NVarChar, -1) { Value = option2 },
+                new SqlParameter("@Option3", System.Data.SqlDbType.NVarChar, -1) { Value = option3 },
+                new SqlParameter("@Option4", System.Data.SqlDbType.NVarChar, -1) { Value = option4 },
+                new SqlParameter("@CorrectOption", correctOption),
+                new SqlParameter("@DifficultyLevelId", difficultyLevelId),
+                new SqlParameter("@QuestionDesigner", System.Data.SqlDbType.NVarChar, 100)
+                {
+                    Value = (object?)questionDesigner ?? DBNull.Value
+                },
+                new SqlParameter("@QuestionYear", System.Data.SqlDbType.Int)
+                {
+                    Value = (object?)questionYear ?? DBNull.Value
+                },
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+            );
+        }
+
+        public async Task<int> CreateDetailedAnswerAsync(
+            int questionId,
+            string? answerText,
+            string? answerAuthor,
+            int? answerYear,
+            string imagesJson,
+            string blocksJson)
+        {
+            return await ExecuteCreateProcedureAsync(
+                "dbo.sp_CreateDetailedAnswerWithBlocks",
+                new SqlParameter("@QuestionId", questionId),
+                new SqlParameter("@AnswerText", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = (object?)answerText ?? DBNull.Value
+                },
+                new SqlParameter("@AnswerAuthor", System.Data.SqlDbType.NVarChar, 100)
+                {
+                    Value = (object?)answerAuthor ?? DBNull.Value
+                },
+                new SqlParameter("@AnswerYear", System.Data.SqlDbType.Int)
+                {
+                    Value = (object?)answerYear ?? DBNull.Value
+                },
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+            );
+        }
+
+        public async Task<int> CreateEducationContentAsync(
+            int topicId,
+            string title,
+            string? contentText,
+            string? mediaUrl,
+            string? mediaType,
+            string? teacherName,
+            string imagesJson,
+            string blocksJson)
+        {
+            return await ExecuteCreateProcedureAsync(
+                "dbo.sp_CreateEducationContentWithBlocks",
+                new SqlParameter("@TopicId", topicId),
+                new SqlParameter("@Title", System.Data.SqlDbType.NVarChar, 200) { Value = title },
+                new SqlParameter("@ContentText", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = (object?)contentText ?? DBNull.Value
+                },
+                new SqlParameter("@MediaUrl", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = (object?)mediaUrl ?? DBNull.Value
+                },
+                new SqlParameter("@MediaType", System.Data.SqlDbType.NVarChar, 50)
+                {
+                    Value = (object?)mediaType ?? DBNull.Value
+                },
+                new SqlParameter("@TeacherName", System.Data.SqlDbType.NVarChar, 100)
+                {
+                    Value = (object?)teacherName ?? DBNull.Value
+                },
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+            );
+        }
+
+        private async Task<int> ExecuteCreateProcedureAsync(
+            string procedureName,
+            params SqlParameter[] parameters)
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+                await connection.OpenAsync();
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = procedureName;
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.AddRange(parameters);
+
+                var result = await command.ExecuteScalarAsync();
+
+                if (result == null || result == DBNull.Value)
+                    throw new InvalidOperationException(
+                        $"Stored procedure '{procedureName}' did not return a record ID.");
+
+                return Convert.ToInt32(result);
+            }
+            finally
+            {
+                if (!wasOpen)
+                    await connection.CloseAsync();
+            }
         }
     }
 }

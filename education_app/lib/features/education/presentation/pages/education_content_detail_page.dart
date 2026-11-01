@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +12,7 @@ import 'package:education_app/shared/theme/app_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:education_app/core/utils/url_helper.dart';
 import 'package:education_app/shared/widgets/latex_text.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
 import '../widgets/education_content_viewer.dart';
 
 class EducationContentDetailPage extends StatefulWidget {
@@ -225,97 +226,111 @@ class _EducationContentDetailPageState
 
                           const SizedBox(height: 16),
 
-                          // Content Images
-                          if (currentContent.images.isNotEmpty) ...[
-                            Wrap(
-                              spacing: 8.0,
-                              runSpacing: 8.0,
-                              children: currentContent.images.map((image) {
-                                final imagePath = image.imageUrl;
-                                final resolvedPath =
-                                    imagePath.startsWith('assets/')
-                                    ? imagePath
-                                    : UrlHelper.resolve(imagePath);
-                                final isSvg = resolvedPath
-                                    .toLowerCase()
-                                    .endsWith('.svg');
-                                final isNetwork = resolvedPath
-                                    .toLowerCase()
-                                    .startsWith('http');
+                          // Content Blocks or Legacy Content
+                          if (currentContent.blocks.isNotEmpty) ...[
+                            ContentBlocksRenderer(
+                              blocks: currentContent.blocks,
+                              images: currentContent.images,
+                            ),
+                          ] else ...[
+                            // Content Images
+                            if (currentContent.images.isNotEmpty) ...[
+                              Wrap(
+                                spacing: 8.0,
+                                runSpacing: 8.0,
+                                children: currentContent.images.map((image) {
+                                  final imagePath = image.imageUrl;
+                                  final resolvedPath =
+                                      imagePath.startsWith('assets/')
+                                      ? imagePath
+                                      : UrlHelper.resolve(imagePath);
 
-                                if (isNetwork) {
-                                  if (isSvg) {
-                                    return DioNetworkSvgImage(
-                                      imageUrl: resolvedPath,
-                                      height: 180,
-                                    );
-                                  } else {
-                                    return ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Image.network(
-                                        resolvedPath,
+                                  final isSvg = resolvedPath
+                                      .toLowerCase()
+                                      .endsWith('.svg');
+                                  final isNetwork = resolvedPath
+                                      .toLowerCase()
+                                      .startsWith('http');
+
+                                  if (isNetwork) {
+                                    if (isSvg) {
+                                      return DioNetworkSvgImage(
+                                        imageUrl: resolvedPath,
                                         height: 180,
-                                        loadingBuilder:
-                                            (context, child, loadingProgress) {
-                                              if (loadingProgress == null) {
-                                                return child;
-                                              }
-                                              return const SizedBox(
+                                      );
+                                    } else {
+                                      return ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.network(
+                                          resolvedPath,
+                                          height: 180,
+                                          loadingBuilder:
+                                              (
+                                                context,
+                                                child,
+                                                loadingProgress,
+                                              ) {
+                                                if (loadingProgress == null) {
+                                                  return child;
+                                                }
+
+                                                return const SizedBox(
+                                                  height: 180,
+                                                  width: 180,
+                                                  child: Center(
+                                                    child:
+                                                        CircularProgressIndicator(),
+                                                  ),
+                                                );
+                                              },
+                                          errorBuilder:
+                                              (
+                                                context,
+                                                error,
+                                                stackTrace,
+                                              ) => SizedBox(
                                                 height: 180,
                                                 width: 180,
                                                 child: Center(
-                                                  child:
-                                                      CircularProgressIndicator(),
-                                                ),
-                                              );
-                                            },
-                                        errorBuilder:
-                                            (
-                                              context,
-                                              error,
-                                              stackTrace,
-                                            ) => SizedBox(
-                                              height: 180,
-                                              width: 180,
-                                              child: Center(
-                                                child: Icon(
-                                                  Icons.broken_image_rounded,
-                                                  size: 50,
-                                                  color: colorScheme.outline,
+                                                  child: Icon(
+                                                    Icons.broken_image_rounded,
+                                                    size: 50,
+                                                    color: colorScheme.outline,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                      ),
-                                    );
-                                  }
-                                } else {
-                                  if (isSvg) {
-                                    return SvgPicture.asset(
-                                      imagePath,
-                                      height: 180,
-                                    );
+                                        ),
+                                      );
+                                    }
                                   } else {
-                                    return ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Image.asset(
+                                    if (isSvg) {
+                                      return SvgPicture.asset(
                                         imagePath,
                                         height: 180,
-                                      ),
-                                    );
+                                      );
+                                    } else {
+                                      return ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.asset(
+                                          imagePath,
+                                          height: 180,
+                                        ),
+                                      );
+                                    }
                                   }
-                                }
-                              }).toList(),
-                            ),
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+
+                            const Divider(),
                             const SizedBox(height: 16),
+
+                            // Content Text
+                            EducationContentViewer(
+                              content: currentContent.contentText,
+                            ),
                           ],
-
-                          const Divider(),
-                          const SizedBox(height: 16),
-
-                          // Content Text
-                          EducationContentViewer(
-                            content: currentContent.contentText,
-                          ),
                         ],
                       ),
                     ),
