@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using DigitalStore.Domain.Entities;
 
@@ -7,6 +7,7 @@ namespace DigitalStore.Domain.Interfaces
     public interface IContentManagementRepository
     {
         Task<List<EntitySearchResult>> SearchEntitiesAsync(int entityTypeId, string? searchText);
+        Task<List<DifficultyLevel>> GetDifficultyLevelsAsync();
         Task<ContentImage?> AddContentImageAsync(int entityTypeId, int entityId, string imageUrl, string? altText, int displayOrder, int imageTypeId = 6);
 
         Task<int> CreateQuestionAsync(

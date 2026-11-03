@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.Json;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
@@ -22,6 +22,13 @@ namespace DigitalStore.Api.Controllers
             _env = env;
         }
 
+        [HttpGet("difficulty-levels")]
+        [Authorize]
+        public async Task<IActionResult> GetDifficultyLevels()
+        {
+            var levels = await _service.GetDifficultyLevelsAsync();
+            return Ok(levels);
+        }
         [HttpGet("search")]
         [Authorize] 
         public async Task<IActionResult> Search([FromQuery] int entityTypeId, [FromQuery] string? searchText)

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
@@ -103,6 +104,7 @@ namespace DigitalStore.Api.Controllers
                     authenticated = true,
                     userId = User.FindFirstValue(ClaimTypes.NameIdentifier),
                     phoneNumber = User.FindFirstValue(ClaimTypes.MobilePhone),
+                    roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray(),
                 }
             );
         }

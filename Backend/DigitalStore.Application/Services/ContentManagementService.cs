@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -33,6 +33,17 @@ namespace DigitalStore.Application.Services
             _logger = logger;
         }
 
+        public async Task<List<DifficultyLevelDto>> GetDifficultyLevelsAsync()
+        {
+            var levels = await _repository.GetDifficultyLevelsAsync();
+
+            return levels.Select(level => new DifficultyLevelDto
+            {
+                Id = level.Id,
+                Name = level.Name,
+                NameEn = level.NameEn
+            }).ToList();
+        }
         public async Task<List<EntitySearchResultDto>> SearchEntitiesAsync(
             int entityTypeId,
             string? searchText)

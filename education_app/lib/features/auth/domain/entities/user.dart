@@ -9,6 +9,7 @@ class User extends Equatable {
   final int? educationalLevelId;
   final String? educationalLevelName;
   final String? profilePicture;
+  final List<String> roles;
 
   const User({
     required this.id,
@@ -19,18 +20,19 @@ class User extends Equatable {
     this.educationalLevelId,
     this.educationalLevelName,
     this.profilePicture,
+    this.roles = const [],
   });
 
   @override
   List<Object?> get props => [
-        id,
-        phoneNumber,
-        firstName,
-        lastName,
-        email,
-        educationalLevelId,
-        educationalLevelName,
-        profilePicture,
-      ];
+    id,
+    phoneNumber,
+    firstName,
+    lastName,
+    email,
+    educationalLevelId,
+    educationalLevelName,
+    profilePicture,
+    roles,
+  ];
 }
-

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:education_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:education_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:education_app/l10n/app_localizations.dart';
 import 'package:education_app/shared/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
+import 'package:education_app/core/routes/app_routes.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -11,6 +15,11 @@ class AppDrawer extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
+    final isContentManager = context.select<AuthBloc, bool>((bloc) {
+      final state = bloc.state;
+      return state is AuthAuthenticated &&
+          state.user.roles.contains('ContentManager');
+    });
 
     return Drawer(
       backgroundColor: colorScheme.surface,
@@ -96,15 +105,30 @@ class AppDrawer extends StatelessWidget {
                     context.go('/settings');
                   },
                 ),
-                _buildNavItem(
-                  context,
-                  icon: Icons.add_photo_alternate_rounded,
-                  title: 'آپلود تصویر',
-                  onTap: () {
-                    final currentPath = GoRouterState.of(context).uri.path;
-                    context.go('/upload', extra: currentPath);
-                  },
-                ),
+                if (isContentManager)
+                  _buildNavItem(
+                    context,
+                    icon: Icons.dashboard_customize_rounded,
+                    title: 'مدیریت محتوا',
+                    onTap: () {
+                      final currentPath = GoRouterState.of(context).uri.path;
+                      Navigator.pop(context);
+                      context.go(
+                        AppRoutes.contentManagement,
+                        extra: currentPath,
+                      );
+                    },
+                  ),
+                if (isContentManager)
+                  _buildNavItem(
+                    context,
+                    icon: Icons.add_photo_alternate_rounded,
+                    title: 'آپلود تصویر',
+                    onTap: () {
+                      final currentPath = GoRouterState.of(context).uri.path;
+                      context.go('/upload', extra: currentPath);
+                    },
+                  ),
                 const Divider(height: 32),
                 _buildNavItem(
                   context,

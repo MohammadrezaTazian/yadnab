@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -19,6 +19,13 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             _context = context;
         }
 
+        public async Task<List<DifficultyLevel>> GetDifficultyLevelsAsync()
+        {
+            return await _context.DifficultyLevels
+                .AsNoTracking()
+                .OrderBy(level => level.Id)
+                .ToListAsync();
+        }
         public async Task<List<EntitySearchResult>> SearchEntitiesAsync(int entityTypeId, string? searchText)
         {
             var typeParam = new SqlParameter("@EntityTypeId", entityTypeId);

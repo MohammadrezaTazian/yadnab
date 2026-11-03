@@ -1,0 +1,114 @@
+import 'package:equatable/equatable.dart';
+
+import 'package:education_app/features/home/data/models/package_model.dart';
+import 'package:education_app/features/content_management/data/models/content_block_input_model.dart';
+import 'package:education_app/features/content_management/data/models/content_file_upload.dart';
+import 'package:education_app/features/content_management/data/models/content_image_input_model.dart';
+import 'package:education_app/features/content_management/data/models/difficulty_level_model.dart';
+import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';
+
+enum ContentManagementStatus {
+  initial,
+  loading,
+  ready,
+  searching,
+  submitting,
+  success,
+  error,
+}
+
+class ContentManagementState extends Equatable {
+  final ContentManagementStatus status;
+  final List<PackageModel> packages;
+  final List<DifficultyLevelModel> difficultyLevels;
+  final List<EntitySearchResultModel> searchResults;
+
+  final int? selectedPackageId;
+  final int? selectedTopicId;
+  final EntitySearchResultModel? selectedEntity;
+
+  final List<ContentBlockInputModel> blocks;
+  final List<ContentImageInputModel> images;
+  final List<ContentFileUpload> files;
+
+  final int? createdContentId;
+  final String? errorMessage;
+  final String? successMessage;
+
+  const ContentManagementState({
+    this.status = ContentManagementStatus.initial,
+    this.packages = const [],
+    this.difficultyLevels = const [],
+    this.searchResults = const [],
+    this.selectedPackageId,
+    this.selectedTopicId,
+    this.selectedEntity,
+    this.blocks = const [],
+    this.images = const [],
+    this.files = const [],
+    this.createdContentId,
+    this.errorMessage,
+    this.successMessage,
+  });
+
+  ContentManagementState copyWith({
+    ContentManagementStatus? status,
+    List<PackageModel>? packages,
+    List<DifficultyLevelModel>? difficultyLevels,
+    List<EntitySearchResultModel>? searchResults,
+    int? selectedPackageId,
+    int? selectedTopicId,
+    EntitySearchResultModel? selectedEntity,
+    List<ContentBlockInputModel>? blocks,
+    List<ContentImageInputModel>? images,
+    List<ContentFileUpload>? files,
+    int? createdContentId,
+    String? errorMessage,
+    String? successMessage,
+    bool clearSelectedPackage = false,
+    bool clearSelectedTopic = false,
+    bool clearSelectedEntity = false,
+    bool clearCreatedContentId = false,
+  }) {
+    return ContentManagementState(
+      status: status ?? this.status,
+      packages: packages ?? this.packages,
+      difficultyLevels: difficultyLevels ?? this.difficultyLevels,
+      searchResults: searchResults ?? this.searchResults,
+      selectedPackageId: clearSelectedPackage
+          ? null
+          : selectedPackageId ?? this.selectedPackageId,
+      selectedTopicId: clearSelectedTopic
+          ? null
+          : selectedTopicId ?? this.selectedTopicId,
+      selectedEntity: clearSelectedEntity
+          ? null
+          : selectedEntity ?? this.selectedEntity,
+      blocks: blocks ?? this.blocks,
+      images: images ?? this.images,
+      files: files ?? this.files,
+      createdContentId: clearCreatedContentId
+          ? null
+          : createdContentId ?? this.createdContentId,
+      errorMessage: errorMessage,
+      successMessage: successMessage,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    status,
+    packages,
+    difficultyLevels,
+    searchResults,
+    selectedPackageId,
+    selectedTopicId,
+    selectedEntity,
+    blocks,
+    images,
+    files,
+    createdContentId,
+    errorMessage,
+    successMessage,
+  ];
+}

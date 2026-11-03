@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:education_app/core/constants/storage_constants.dart';
 import 'package:education_app/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:education_app/features/auth/domain/entities/user.dart';
@@ -16,31 +17,47 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<String> sendOtp(String phoneNumber) async {
-    return await remoteDataSource.sendOtp(phoneNumber);
+    return remoteDataSource.sendOtp(phoneNumber);
   }
 
   @override
   Future<User> verifyOtp(String phoneNumber, String otp) async {
     final userModel = await remoteDataSource.verifyOtp(phoneNumber, otp);
-    
-    // Save tokens
-    await prefsService.setString(StorageConstants.accessToken, userModel.accessToken);
-    await prefsService.setString(StorageConstants.refreshToken, userModel.refreshToken);
+
+    await prefsService.setString(
+      StorageConstants.accessToken,
+      userModel.accessToken,
+    );
+    await prefsService.setString(
+      StorageConstants.refreshToken,
+      userModel.refreshToken,
+    );
     await prefsService.setInt(StorageConstants.userId, userModel.id);
-    await prefsService.setString(StorageConstants.phoneNumber, userModel.phoneNumber);
-    
+    await prefsService.setString(
+      StorageConstants.phoneNumber,
+      userModel.phoneNumber,
+    );
+
     return userModel;
   }
 
   @override
   Future<User> refreshToken(String refreshToken) async {
     final userModel = await remoteDataSource.refreshToken(refreshToken);
-    
-    // Update tokens
-    await prefsService.setString(StorageConstants.accessToken, userModel.accessToken);
-    await prefsService.setString(StorageConstants.refreshToken, userModel.refreshToken);
-    
+
+    await _saveTokens(userModel.accessToken, userModel.refreshToken);
+    await prefsService.setInt(StorageConstants.userId, userModel.id);
+    await prefsService.setString(
+      StorageConstants.phoneNumber,
+      userModel.phoneNumber,
+    );
+
     return userModel;
+  }
+
+  Future<void> _saveTokens(String accessToken, String refreshToken) async {
+    await prefsService.setString(StorageConstants.accessToken, accessToken);
+    await prefsService.setString(StorageConstants.refreshToken, refreshToken);
   }
 
   @override
@@ -51,48 +68,119 @@ class AuthRepositoryImpl implements AuthRepository {
     await prefsService.remove(StorageConstants.phoneNumber);
   }
 
-  @override
-  Future<bool> checkAuthStatus() async {
-    final token = prefsService.getString(StorageConstants.accessToken);
-    if (token == null) return false;
-
-    // Decode JWT locally (بدون verify signature)
+  bool _isAccessTokenExpired(String token) {
     try {
       final parts = token.split('.');
-      if (parts.length != 3) return false;
+      if (parts.length != 3) return true;
 
       final normalized = base64Url.normalize(parts[1]);
-      final payload = json.decode(utf8.decode(base64Url.decode(normalized)));
+      final payload = json.decode(
+        utf8.decode(base64Url.decode(normalized)),
+      );
 
-      final exp = payload['exp'] as int?;
-      if (exp == null) return false;
+      if (payload is! Map<String, dynamic>) return true;
 
-      final expiry = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
-      if (expiry.isAfter(DateTime.now())) {
-        // توکن هنوز معتبر است
-        return true;
-      }
+      final exp = payload['exp'];
+      if (exp is! num) return true;
 
-      // توکن منقضی شده — تلاش برای Refresh
-      return await _tryRefreshToken();
+      final expiry = DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+      );
+
+      return !expiry.isAfter(DateTime.now());
     } catch (_) {
-      return false;
+      return true;
     }
   }
 
-  Future<bool> _tryRefreshToken() async {
-    final storedRefreshToken = prefsService.getString(StorageConstants.refreshToken);
-    if (storedRefreshToken == null) return false;
+  @override
+  Future<User?> checkAuthStatus() async {
+    var accessToken = prefsService.getString(StorageConstants.accessToken);
+    final storedRefreshToken =
+        prefsService.getString(StorageConstants.refreshToken);
+
+    if (accessToken == null || accessToken.isEmpty ||
+        _isAccessTokenExpired(accessToken)) {
+      if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
+        await logout();
+        return null;
+      }
+
+      try {
+        final refreshedUser =
+            await remoteDataSource.refreshToken(storedRefreshToken);
+
+        if (refreshedUser.accessToken.isEmpty ||
+            refreshedUser.refreshToken.isEmpty) {
+          return null;
+        }
+
+        await _saveTokens(
+          refreshedUser.accessToken,
+          refreshedUser.refreshToken,
+        );
+        await prefsService.setInt(
+          StorageConstants.userId,
+          refreshedUser.id,
+        );
+        await prefsService.setString(
+          StorageConstants.phoneNumber,
+          refreshedUser.phoneNumber,
+        );
+
+        accessToken = refreshedUser.accessToken;
+      } catch (_) {
+        // خطای شبکه نباید باعث حذف توکن‌های ذخیره‌شده شود.
+        return null;
+      }
+    }
 
     try {
-      final userModel = await remoteDataSource.refreshToken(storedRefreshToken);
-      await prefsService.setString(StorageConstants.accessToken, userModel.accessToken);
-      await prefsService.setString(StorageConstants.refreshToken, userModel.refreshToken);
-      return true;
+      final session = await remoteDataSource.getSession();
+
+      if (session['authenticated'] != true) {
+        await logout();
+        return null;
+      }
+
+      final rawUserId = session['userId'];
+      final userId = rawUserId is int
+          ? rawUserId
+          : int.tryParse(rawUserId?.toString() ?? '');
+
+      if (userId == null) {
+        await logout();
+        return null;
+      }
+
+      final rawRoles = session['roles'];
+      final roles = rawRoles is List
+          ? rawRoles.map((role) => role.toString()).toList()
+          : <String>[];
+
+      final sessionPhone = session['phoneNumber']?.toString();
+      final storedPhone =
+          prefsService.getString(StorageConstants.phoneNumber);
+
+      final phoneNumber =
+          (sessionPhone != null && sessionPhone.isNotEmpty)
+              ? sessionPhone
+              : (storedPhone ?? '');
+
+      await prefsService.setInt(StorageConstants.userId, userId);
+      await prefsService.setString(
+        StorageConstants.phoneNumber,
+        phoneNumber,
+      );
+
+      return User(
+        id: userId,
+        phoneNumber: phoneNumber,
+        roles: roles,
+      );
     } catch (_) {
-      // Refresh Token هم منقضی یا نامعتبر است
-      await logout();
-      return false;
+      // خطای موقت Session نباید اطلاعات ورود را پاک کند.
+      return null;
     }
   }
 }

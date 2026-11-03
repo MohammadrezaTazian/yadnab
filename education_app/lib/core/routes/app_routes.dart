@@ -6,6 +6,14 @@ class AppRoutes {
   static const String gradeSelection = '/grade-selection';
   static const String upload = '/upload';
 
+  // Content Management
+  static const String contentManagement = '/content-management';
+  static const String createQuestion = '/content-management/question';
+  static const String createDetailedAnswer =
+      '/content-management/detailed-answer';
+  static const String createEducationContent =
+      '/content-management/education-content';
+
   // مسیرهای صفحات داخلی جهت ثبت در تاریخچه مرورگر (Browser History)
   static const String topics = '/topics';
   static const String quizList = '/quiz-list';

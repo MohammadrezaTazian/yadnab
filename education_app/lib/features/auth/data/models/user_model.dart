@@ -13,6 +13,7 @@ class UserModel extends User {
     super.educationalLevelId,
     super.educationalLevelName,
     super.profilePicture,
+    super.roles,
     required this.accessToken,
     required this.refreshToken,
   });
@@ -27,6 +28,10 @@ class UserModel extends User {
       educationalLevelId: json['educationalLevelId'],
       educationalLevelName: json['educationalLevelName'],
       profilePicture: json['profilePicture'],
+      roles: (json['roles'] as List<dynamic>?)
+              ?.map((role) => role.toString())
+              .toList() ??
+          const [],
       accessToken: json['accessToken'] ?? '',
       refreshToken: json['refreshToken'] ?? '',
     );
@@ -42,6 +47,7 @@ class UserModel extends User {
       'educationalLevelId': educationalLevelId,
       'educationalLevelName': educationalLevelName,
       'profilePicture': profilePicture,
+      'roles': roles,
       'accessToken': accessToken,
       'refreshToken': refreshToken,
     };

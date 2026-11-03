@@ -1,14 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:education_app/features/auth/domain/entities/user.dart';
 import 'package:education_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:education_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:education_app/features/auth/presentation/bloc/auth_state.dart';
-
-class _StartupUser extends User {
-  const _StartupUser() : super(id: 0, phoneNumber: '');
-}
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SendOtpUseCase sendOtpUseCase;
@@ -235,10 +230,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
 
     try {
-      final isAuthenticated = await checkAuthStatusUseCase();
+      final user = await checkAuthStatusUseCase();
 
-      if (isAuthenticated) {
-        emit(const AuthAuthenticated(_StartupUser()));
+      if (user != null) {
+        emit(AuthAuthenticated(user));
       } else {
         emit(AuthUnauthenticated());
       }

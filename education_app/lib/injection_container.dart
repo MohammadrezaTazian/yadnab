@@ -39,6 +39,10 @@ import 'package:education_app/features/upload/data/repositories/upload_repositor
 import 'package:education_app/features/upload/presentation/bloc/upload_bloc.dart';
 import 'package:education_app/core/config/config_service.dart';
 
+import 'package:education_app/features/content_management/data/datasources/content_management_remote_data_source.dart';
+import 'package:education_app/features/content_management/data/repositories/content_management_repository_impl.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
+
 final getIt = GetIt.instance;
 final sl = getIt; // Alias for service locator
 
@@ -52,13 +56,10 @@ Future<void> setupDependencyInjection() async {
     () => SharedPreferencesService(getIt()),
   );
   getIt.registerLazySingleton<DioClient>(() => DioClient());
-  
+
   // API Service
   getIt.registerLazySingleton<ApiService>(
-    () => ApiService(
-      dio: getIt<DioClient>().dio,
-      sharedPreferences: getIt(),
-    ),
+    () => ApiService(dio: getIt<DioClient>().dio, sharedPreferences: getIt()),
   );
 
   // Auth Feature
@@ -66,16 +67,13 @@ Future<void> setupDependencyInjection() async {
     () => AuthRemoteDataSource(getIt()),
   );
   getIt.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(
-      remoteDataSource: getIt(),
-      prefsService: getIt(),
-    ),
+    () => AuthRepositoryImpl(remoteDataSource: getIt(), prefsService: getIt()),
   );
   getIt.registerLazySingleton(() => SendOtpUseCase(getIt()));
   getIt.registerLazySingleton(() => VerifyOtpUseCase(getIt()));
   getIt.registerLazySingleton(() => LogoutUseCase(getIt()));
   getIt.registerLazySingleton(() => CheckAuthStatusUseCase(getIt()));
-  
+
   getIt.registerFactory(
     () => AuthBloc(
       sendOtpUseCase: getIt(),
@@ -95,7 +93,7 @@ Future<void> setupDependencyInjection() async {
   getIt.registerLazySingleton(() => GetProfileUseCase(getIt()));
   getIt.registerLazySingleton(() => UpdateProfileUseCase(getIt()));
   getIt.registerLazySingleton(() => GetEducationalLevelsUseCase(getIt()));
-  
+
   getIt.registerFactory(
     () => ProfileBloc(
       getProfileUseCase: getIt(),
@@ -105,13 +103,9 @@ Future<void> setupDependencyInjection() async {
     ),
   );
 
-
   // Settings Feature
   getIt.registerFactory(
-    () => SettingsBloc(
-      prefsService: getIt(),
-      apiService: getIt(),
-    ),
+    () => SettingsBloc(prefsService: getIt(), apiService: getIt()),
   );
 
   // Topics Feature
@@ -119,32 +113,24 @@ Future<void> setupDependencyInjection() async {
     () => TopicRepositoryImpl(getIt()),
   );
   getIt.registerLazySingleton(() => GetTopics(getIt()));
-  
-  getIt.registerFactory(
-    () => TopicBloc(
-      getTopics: getIt(),
-    ),
-  );
+
+  getIt.registerFactory(() => TopicBloc(getTopics: getIt()));
 
   // Quiz Feature
   getIt.registerLazySingleton<QuestionRepository>(
     () => QuestionRepositoryImpl(apiService: getIt()),
   );
   getIt.registerLazySingleton(() => GetQuestionsByTopic(getIt()));
-  
-  getIt.registerFactory(
-    () => QuestionBloc(
-      getQuestionsByTopic: getIt(),
-    ),
-  );
+
+  getIt.registerFactory(() => QuestionBloc(getQuestionsByTopic: getIt()));
 
   // Education Feature
   getIt.registerLazySingleton<EducationContentRepository>(
     () => EducationContentRepositoryImpl(getIt()),
   );
   getIt.registerLazySingleton(() => GetEducationContentsByTopic(getIt()));
-getIt.registerLazySingleton(() => GetEducationContentById(getIt()));
-  
+  getIt.registerLazySingleton(() => GetEducationContentById(getIt()));
+
   getIt.registerFactory(
     () => EducationContentBloc(
       getEducationContentsByTopic: getIt(),
@@ -158,10 +144,10 @@ getIt.registerLazySingleton(() => GetEducationContentById(getIt()));
   );
   getIt.registerLazySingleton(() => GetComments(getIt()));
   getIt.registerLazySingleton(() => AddComment(getIt()));
-  // ToggleLike might be needed for LikeButton or CommentBloc if integrated, 
+  // ToggleLike might be needed for LikeButton or CommentBloc if integrated,
   // currently LikeButton might use a separate Bloc or just this usecase.
   // Let's register it.
-  getIt.registerLazySingleton(() => ToggleLike(getIt())); 
+  getIt.registerLazySingleton(() => ToggleLike(getIt()));
 
   getIt.registerFactory(
     () => CommentBloc(
@@ -182,13 +168,20 @@ getIt.registerLazySingleton(() => GetEducationContentById(getIt()));
   getIt.registerLazySingleton<UploadRepository>(
     () => UploadRepositoryImpl(getIt()),
   );
-  getIt.registerFactory(
-    () => UploadBloc(repository: getIt()),
+  getIt.registerFactory(() => UploadBloc(repository: getIt()));
+
+  // Content Management Feature
+  getIt.registerLazySingleton<ContentManagementRemoteDataSource>(
+    () => ContentManagementRemoteDataSourceImpl(client: getIt<DioClient>().dio),
   );
 
+  getIt.registerLazySingleton<ContentManagementRepository>(
+    () => ContentManagementRepositoryImpl(getIt()),
+  );
+
+  getIt.registerFactory(
+    () => ContentManagementBloc(apiService: getIt(), repository: getIt()),
+  );
   // Home Feature
-  getIt.registerFactory(
-    () => HomeBloc(apiService: getIt()),
-  );
+  getIt.registerFactory(() => HomeBloc(apiService: getIt()));
 }
-

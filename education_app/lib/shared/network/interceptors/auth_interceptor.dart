@@ -1,10 +1,11 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:education_app/core/constants/api_constants.dart';
 import 'package:education_app/core/constants/storage_constants.dart';
 import 'package:education_app/shared/storage/shared_preferences_service.dart';
 import 'package:education_app/injection_container.dart';
-import 'package:flutter/foundation.dart';
+
 import '../browser_credentials.dart'
     if (dart.library.js_interop) '../browser_credentials_web.dart';
 
@@ -12,6 +13,8 @@ class AuthInterceptor extends Interceptor {
   void Function()? onSessionExpired;
 
   bool _isRefreshing = false;
+  bool _sessionExpired = false;
+
   final List<_RetryRequest> _pendingRequests = [];
 
   @override
@@ -19,7 +22,7 @@ class AuthInterceptor extends Interceptor {
     final prefs = getIt<SharedPreferencesService>();
     final token = prefs.getString(StorageConstants.accessToken);
 
-    if (token != null) {
+    if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }
 
@@ -28,64 +31,41 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    debugPrint('### AUTH: onError STATUS = ${err.response?.statusCode}');
-    debugPrint('### AUTH: onError PATH = ${err.requestOptions.path}');
-
     if (err.response?.statusCode != 401) {
-      debugPrint('### AUTH: NOT 401 -> passing error');
       handler.next(err);
       return;
     }
-
-    debugPrint('### AUTH: 401 RECEIVED');
 
     final isRefreshRequest = err.requestOptions.path.contains(
       ApiConstants.refreshToken,
     );
 
     if (isRefreshRequest) {
-      debugPrint('### AUTH: REFRESH REQUEST ITSELF FAILED -> LOGOUT');
       await _doLogout();
       handler.next(err);
       return;
     }
 
-    debugPrint('### AUTH: NOT REFRESH REQUEST');
-
     if (_isRefreshing) {
-      debugPrint('### AUTH: REFRESH ALREADY IN PROGRESS -> QUEUE REQUEST');
-
-      final pendingRequest = _RetryRequest(err, handler);
-      _pendingRequests.add(pendingRequest);
+      _pendingRequests.add(_RetryRequest(err, handler));
       return;
     }
 
     _isRefreshing = true;
+    _sessionExpired = false;
+
+    String? retryToken;
 
     try {
-      debugPrint('### AUTH: STARTING REFRESH');
-
       final prefs = getIt<SharedPreferencesService>();
-
       final storedRefreshToken = prefs.getString(StorageConstants.refreshToken);
 
-      debugPrint(
-        '### AUTH: REFRESH TOKEN NULL = ${storedRefreshToken == null}',
-      );
-      debugPrint(
-        '### AUTH: REFRESH TOKEN LENGTH = ${storedRefreshToken?.length ?? 0}',
-      );
-      debugPrint('### AUTH: REFRESH ENDPOINT = [${ApiConstants.refreshToken}]');
-
       if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
-        debugPrint('### AUTH: NO REFRESH TOKEN -> LOGOUT');
-
+        _sessionExpired = true;
         await _doLogout();
         handler.next(err);
         return;
       }
-
-      debugPrint('### AUTH: CALLING REFRESH ENDPOINT');
 
       final refreshDio = Dio(
         BaseOptions(
@@ -96,119 +76,168 @@ class AuthInterceptor extends Interceptor {
           },
         ),
       );
-      
-      enableBrowserCredentials(refreshDio);
-      
-      final refreshResponse = await refreshDio.post(
-        ApiConstants.refreshToken,
-        data: jsonEncode(storedRefreshToken),
-      );
 
-      debugPrint(
-        '### AUTH: REFRESH RESPONSE STATUS = ${refreshResponse.statusCode}',
-      );
-      debugPrint('### AUTH: REFRESH RESPONSE DATA = ${refreshResponse.data}');
+      Response<dynamic> refreshResponse;
 
-      final newAccessToken = refreshResponse.data['accessToken'] as String?;
+      try {
+        enableBrowserCredentials(refreshDio);
 
-      final newRefreshToken = refreshResponse.data['refreshToken'] as String?;
+        refreshResponse = await refreshDio.post(
+          ApiConstants.refreshToken,
+          data: jsonEncode(storedRefreshToken),
+        );
+      } catch (refreshError) {
+        if (_isInvalidRefreshError(refreshError)) {
+          _sessionExpired = true;
+          await _doLogout();
+        }
 
-      debugPrint('### AUTH: NEW ACCESS TOKEN NULL = ${newAccessToken == null}');
-      debugPrint(
-        '### AUTH: NEW REFRESH TOKEN NULL = ${newRefreshToken == null}',
-      );
+        handler.next(err);
+        return;
+      } finally {
+        refreshDio.close(force: true);
+      }
 
-      if (newAccessToken == null || newAccessToken.isEmpty) {
-        debugPrint('### AUTH: INVALID REFRESH RESPONSE -> LOGOUT');
+      final responseData = refreshResponse.data;
 
-        await _doLogout();
+      if (responseData is! Map) {
         handler.next(err);
         return;
       }
 
-      debugPrint('### AUTH: SAVING NEW TOKENS');
+      final data = Map<String, dynamic>.from(responseData);
+
+      final newAccessToken = data['accessToken']?.toString();
+      final newRefreshToken = data['refreshToken']?.toString();
+
+      if (newAccessToken == null ||
+          newAccessToken.isEmpty ||
+          newRefreshToken == null ||
+          newRefreshToken.isEmpty) {
+        handler.next(err);
+        return;
+      }
 
       await prefs.setString(StorageConstants.accessToken, newAccessToken);
 
-      if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
-        await prefs.setString(StorageConstants.refreshToken, newRefreshToken);
-      }
+      await prefs.setString(StorageConstants.refreshToken, newRefreshToken);
 
-      debugPrint('### AUTH: TOKENS SAVED');
+      retryToken = newAccessToken;
 
-      debugPrint('### AUTH: RETRYING ORIGINAL REQUEST');
-
-      final retryResponse = await _retryRequest(
-        err.requestOptions,
-        newAccessToken,
-      );
-
-      debugPrint(
-        '### AUTH: RETRY RESPONSE STATUS = ${retryResponse.statusCode}',
-      );
-
-      handler.resolve(retryResponse);
-
-      for (final pending in _pendingRequests) {
-        try {
-          debugPrint('### AUTH: RETRYING PENDING REQUEST');
-
-          final response = await _retryRequest(
-            pending.error.requestOptions,
-            newAccessToken,
-          );
-
-          pending.handler.resolve(response);
-        } catch (e) {
-          debugPrint('### AUTH: PENDING REQUEST RETRY FAILED = $e');
-
-          pending.handler.next(pending.error);
-        }
-      }
-    } catch (e, stackTrace) {
-      debugPrint('### AUTH: REFRESH FAILED = $e');
-
-      if (e is DioException) {
-        debugPrint(
-          '### AUTH: REFRESH ERROR STATUS = ${e.response?.statusCode}',
+      try {
+        final retryResponse = await _retryRequest(
+          err.requestOptions,
+          newAccessToken,
         );
-        debugPrint('### AUTH: REFRESH ERROR DATA = ${e.response?.data}');
+
+        handler.resolve(retryResponse);
+      } catch (retryError) {
+        final dioError = _toDioException(retryError, err.requestOptions);
+
+        if (dioError.response?.statusCode == 401) {
+          _sessionExpired = true;
+          await _doLogout();
+        }
+
+        handler.reject(dioError);
       }
-
-      debugPrint('### AUTH: STACK TRACE = $stackTrace');
-
-      await _doLogout();
-
+    } catch (_) {
       handler.next(err);
-
-      for (final pending in _pendingRequests) {
-        pending.handler.next(pending.error);
-      }
     } finally {
-      _isRefreshing = false;
-      _pendingRequests.clear();
-
-      debugPrint('### AUTH: REFRESH PROCESS FINISHED');
+      try {
+        await _completePendingRequests(retryToken);
+      } finally {
+        _isRefreshing = false;
+      }
     }
   }
 
-  Future<Response> _retryRequest(RequestOptions options, String token) async {
-    final retryDio = Dio(BaseOptions(baseUrl: options.baseUrl));
+  bool _isInvalidRefreshError(Object error) {
+    if (error is! DioException) return false;
 
-    return retryDio.request(
-      options.path,
-      data: options.data,
-      queryParameters: options.queryParameters,
-      options: Options(
-        method: options.method,
-        headers: {...options.headers, 'Authorization': 'Bearer $token'},
+    final statusCode = error.response?.statusCode;
+
+    return statusCode == 400 || statusCode == 401 || statusCode == 403;
+  }
+
+  Future<void> _completePendingRequests(String? token) async {
+    while (_pendingRequests.isNotEmpty) {
+      final pendingBatch = List<_RetryRequest>.from(_pendingRequests);
+      _pendingRequests.clear();
+
+      for (final pending in pendingBatch) {
+        if (token == null || _sessionExpired) {
+          pending.handler.next(pending.error);
+          continue;
+        }
+
+        try {
+          final response = await _retryRequest(
+            pending.error.requestOptions,
+            token,
+          );
+
+          pending.handler.resolve(response);
+        } catch (error) {
+          final dioError = _toDioException(error, pending.error.requestOptions);
+
+          if (dioError.response?.statusCode == 401 && !_sessionExpired) {
+            _sessionExpired = true;
+            await _doLogout();
+          }
+
+          pending.handler.reject(dioError);
+        }
+      }
+    }
+  }
+
+  DioException _toDioException(Object error, RequestOptions options) {
+    if (error is DioException) return error;
+
+    return DioException(requestOptions: options, error: error);
+  }
+
+  Future<Response<dynamic>> _retryRequest(
+    RequestOptions options,
+    String token,
+  ) async {
+    final retryDio = Dio(
+      BaseOptions(
+        baseUrl: options.baseUrl,
+        connectTimeout: options.connectTimeout,
+        sendTimeout: options.sendTimeout,
+        receiveTimeout: options.receiveTimeout,
       ),
     );
+
+    try {
+      enableBrowserCredentials(retryDio);
+
+      return await retryDio.request<dynamic>(
+        options.path,
+        data: options.data,
+        queryParameters: options.queryParameters,
+        cancelToken: options.cancelToken,
+        options: Options(
+          method: options.method,
+          headers: {...options.headers, 'Authorization': 'Bearer $token'},
+          responseType: options.responseType,
+          contentType: options.contentType,
+          receiveDataWhenStatusError: options.receiveDataWhenStatusError,
+          followRedirects: options.followRedirects,
+          validateStatus: options.validateStatus,
+          receiveTimeout: options.receiveTimeout,
+          sendTimeout: options.sendTimeout,
+          extra: options.extra,
+        ),
+      );
+    } finally {
+      retryDio.close(force: true);
+    }
   }
 
   Future<void> _doLogout() async {
-    debugPrint('### AUTH: LOGOUT / CLEAR TOKENS');
-
     final prefs = getIt<SharedPreferencesService>();
 
     await prefs.remove(StorageConstants.accessToken);

@@ -1,4 +1,4 @@
-﻿import 'package:education_app/features/quiz/presentation/bloc/question_bloc.dart';
+import 'package:education_app/features/quiz/presentation/bloc/question_bloc.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_event.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_state.dart';
 import 'package:education_app/features/settings/presentation/pages/settings_page.dart';
@@ -10,6 +10,10 @@ import 'package:education_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:education_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:education_app/features/auth/presentation/pages/login_page.dart';
 import 'package:education_app/features/upload/presentation/pages/image_upload_page.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_management_event.dart';
+import 'package:education_app/features/content_management/presentation/pages/content_management_page.dart';
+import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/widgets/main_navigation.dart';
 import 'package:education_app/features/topics/presentation/pages/topics_page.dart';
 import 'package:education_app/features/education/presentation/pages/education_content_list_page.dart';
@@ -24,6 +28,7 @@ import 'package:education_app/features/education/presentation/bloc/education_con
 import 'package:education_app/features/education/domain/entities/education_content.dart';
 import 'package:education_app/features/education/data/models/education_content_model.dart';
 import 'package:education_app/features/quiz/domain/entities/question.dart';
+import 'package:education_app/features/content_management/presentation/pages/question_form_page.dart';
 import 'package:education_app/features/quiz/data/models/question_model.dart';
 import 'dart:async';
 
@@ -111,6 +116,12 @@ class AppRouter {
             return '/home';
           }
 
+          if ((location == AppRoutes.upload ||
+                  location.startsWith(AppRoutes.contentManagement)) &&
+              !authState.user.roles.contains('ContentManager')) {
+            return AppRoutes.home;
+          }
+
           return null;
         }
 
@@ -163,6 +174,41 @@ class AppRouter {
           builder: (context, state) => const ImageUploadPage(),
         ),
 
+        // =================== Content Management ===================
+        ShellRoute(
+          builder: (context, state, child) {
+            return BlocProvider<ContentManagementBloc>(
+              create: (_) =>
+                  getIt<ContentManagementBloc>()
+                    ..add(LoadContentManagementDataEvent()),
+              child: child,
+            );
+          },
+          routes: [
+            GoRoute(
+              path: AppRoutes.contentManagement,
+              builder: (context, state) => const ContentManagementPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.createQuestion,
+              builder: (context, state) => const QuestionFormPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.createDetailedAnswer,
+              builder: (context, state) =>
+                  const ContentManagementPlaceholderPage(
+                    title: 'ثبت پاسخ تشریحی',
+                  ),
+            ),
+            GoRoute(
+              path: AppRoutes.createEducationContent,
+              builder: (context, state) =>
+                  const ContentManagementPlaceholderPage(
+                    title: 'ثبت محتوای آموزشی',
+                  ),
+            ),
+          ],
+        ),
         // =================== Topics ===================
         GoRoute(
           path: '/topics',
@@ -767,46 +813,42 @@ class _ImageViewerPageState extends State<_ImageViewerPage> {
     );
   }
 
- 
-Widget _buildScaffold(BuildContext context) {
-  return Scaffold(
-    backgroundColor: Colors.black,
-    appBar: AppBar(
+  Widget _buildScaffold(BuildContext context) {
+    return Scaffold(
       backgroundColor: Colors.black,
-      foregroundColor: Colors.white,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () {
-          _goBackToQuestionDetail(context);
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            _goBackToQuestionDetail(context);
+          },
+        ),
+        title: Text(widget.title, style: const TextStyle(color: Colors.white)),
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return ClipRect(
+            child: InteractiveViewer(
+              constrained: false,
+              panEnabled: true,
+              scaleEnabled: true,
+              minScale: 0.5,
+              maxScale: 5.0,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+                child: _buildImage(context, _imageUrl),
+              ),
+            ),
+          );
         },
       ),
-      title: Text(
-        widget.title,
-        style: const TextStyle(color: Colors.white),
-      ),
-    ),
-    body: LayoutBuilder(
-      builder: (context, constraints) {
-        return ClipRect(
-          child: InteractiveViewer(
-            constrained: false,
-            panEnabled: true,
-            scaleEnabled: true,
-            minScale: 0.5,
-            maxScale: 5.0,
-            child: SizedBox(
-              width: constraints.maxWidth,
-              height: constraints.maxHeight,
-              child: _buildImage(context, _imageUrl),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
+    );
+  }
 
-Widget _buildImage(BuildContext context, String path) {
+  Widget _buildImage(BuildContext context, String path) {
     if (path.isEmpty) {
       return const Icon(Icons.broken_image, color: Colors.white, size: 60);
     }

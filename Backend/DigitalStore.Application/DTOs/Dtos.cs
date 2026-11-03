@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 namespace DigitalStore.Application.DTOs
 {
     public class LoginRequestDto
@@ -18,6 +19,7 @@ namespace DigitalStore.Application.DTOs
         public string? ProfilePicture { get; set; }
         public required string AccessToken { get; set; }
         public required string RefreshToken { get; set; }
+        public List<string> Roles { get; set; } = new();
     }
 
     public class UpdateProfileDto

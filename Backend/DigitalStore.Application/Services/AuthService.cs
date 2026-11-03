@@ -75,7 +75,8 @@ namespace DigitalStore.Application.Services
                 EducationalLevelId = user.EducationalLevelId,
                 EducationalLevelName = user.EducationalLevel?.Name,
                 AccessToken = accessToken,
-                RefreshToken = refreshToken
+                RefreshToken = refreshToken,
+                Roles = roles
             };
         }
 
@@ -112,7 +113,8 @@ namespace DigitalStore.Application.Services
                 EducationalLevelId = user.EducationalLevelId,
                 EducationalLevelName = user.EducationalLevel?.Name,
                 AccessToken = newAccessToken,
-                RefreshToken = newRefreshToken
+                RefreshToken = newRefreshToken,
+                Roles = roles
             };
         }
     }

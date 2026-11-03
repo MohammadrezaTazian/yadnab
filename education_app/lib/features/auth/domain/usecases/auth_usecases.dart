@@ -36,7 +36,7 @@ class CheckAuthStatusUseCase {
 
   CheckAuthStatusUseCase(this.repository);
 
-  Future<bool> call() {
+  Future<User?> call() {
     return repository.checkAuthStatus();
   }
 }
