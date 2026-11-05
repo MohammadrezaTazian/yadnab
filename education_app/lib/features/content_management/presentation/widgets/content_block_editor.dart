@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:education_app/features/content_management/data/models/content_block_input_model.dart';
@@ -10,6 +11,7 @@ import 'package:education_app/features/content_management/data/models/content_im
 import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_event.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_state.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/content_text_viewer.dart';
 
 class ContentBlockEditor extends StatelessWidget {
   const ContentBlockEditor({super.key});
@@ -345,12 +347,32 @@ class _TextBlockEditorState extends State<_TextBlockEditor> {
           minLines: 3,
           maxLines: 10,
           textDirection: TextDirection.rtl,
+          onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
             hintText: 'متن محتوای آموزشی را وارد کنید...',
             border: OutlineInputBorder(),
             alignLabelWithHint: true,
           ),
         ),
+
+        if (_controller.text.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('پیش‌نمایش:', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Theme.of(context).dividerColor),
+            ),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: ContentTextViewer(content: _controller.text),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -434,7 +456,7 @@ class _LatexBlockEditorState extends State<_LatexBlockEditor> {
     }
 
     return Math.tex(
-      value,
+      unwrapLatexDelimiters(value),
       mathStyle: MathStyle.display,
       textStyle: Theme.of(context).textTheme.titleMedium,
       onErrorFallback: (error) {

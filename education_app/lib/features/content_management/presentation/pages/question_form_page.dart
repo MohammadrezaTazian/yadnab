@@ -1,4 +1,5 @@
 import 'package:education_app/core/routes/app_routes.dart';
+import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -64,7 +65,15 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
               (block.blockType == 'text' || block.blockType == 'latex') &&
               (block.textContent?.trim().isNotEmpty ?? false),
         )
-        .map((block) => block.textContent!.trim())
+        .map((block) {
+          final content = block.textContent!.trim();
+
+          if (block.blockType.trim().toLowerCase() == 'latex') {
+            return wrapLatexForDisplay(content);
+          }
+
+          return content;
+        })
         .toList();
 
     if (textParts.isEmpty) {

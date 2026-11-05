@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 
 import '../../domain/entities/content_block.dart';
 import '../../domain/entities/content_image.dart';
@@ -59,14 +60,24 @@ class ContentBlocksRenderer extends StatelessWidget {
   Widget? _buildBlock(ContentBlock block, Map<int, ContentImage> imagesById) {
     switch (block.blockType.trim().toLowerCase()) {
       case 'text':
-      case 'latex':
-        final content = block.textContent;
+        final textContent = block.textContent;
 
-        if (content == null || content.trim().isEmpty) {
+        if (textContent == null || textContent.trim().isEmpty) {
           return null;
         }
 
-        return ContentTextViewer(content: content);
+        return ContentTextViewer(content: textContent);
+
+      case 'latex':
+        final latexContent = block.textContent;
+
+        if (latexContent == null || latexContent.trim().isEmpty) {
+          return null;
+        }
+
+        return ContentTextViewer(
+          content: wrapLatexForDisplay(latexContent),
+        );
 
       case 'image':
         final imageId = block.contentImageId;
