@@ -1,4 +1,5 @@
-﻿import 'package:equatable/equatable.dart';
+﻿
+import 'package:equatable/equatable.dart';
 import '../../../content_blocks/domain/entities/content_image.dart';
 import '../../../content_blocks/domain/entities/content_block.dart';
 import 'detailed_answer.dart';
@@ -18,7 +19,7 @@ class Question extends Equatable {
   final int questionYear;
   final int difficultyLevelId;
   final String? difficultyLevelName;
-  final DetailedAnswer? detailedAnswer;
+  final List<DetailedAnswer> detailedAnswers;
   final bool isLiked;
   final List<ContentBlock> blocks;
 
@@ -37,7 +38,7 @@ class Question extends Equatable {
     required this.questionYear,
     required this.difficultyLevelId,
     this.difficultyLevelName,
-    this.detailedAnswer,
+    this.detailedAnswers = const [],
     this.isLiked = false,
     this.blocks = const [],
   });
@@ -47,11 +48,13 @@ class Question extends Equatable {
     if (questionFullImage != null && questionFullImage!.isNotEmpty) {
       return questionFullImage;
     }
+
     for (final img in questionImages) {
       if (img.imageTypeId == 1) {
         return img.imageUrl;
       }
     }
+
     return null;
   }
 
@@ -62,9 +65,22 @@ class Question extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, topicId, questionText, option1, option2, option3, option4, correctOption,
-    questionFullImage, questionImages, questionDesigner, questionYear, difficultyLevelId,
-    difficultyLevelName, detailedAnswer, isLiked, blocks
-  ];
+        id,
+        topicId,
+        questionText,
+        option1,
+        option2,
+        option3,
+        option4,
+        correctOption,
+        questionFullImage,
+        questionImages,
+        questionDesigner,
+        questionYear,
+        difficultyLevelId,
+        difficultyLevelName,
+        detailedAnswers,
+        isLiked,
+        blocks,
+      ];
 }
-

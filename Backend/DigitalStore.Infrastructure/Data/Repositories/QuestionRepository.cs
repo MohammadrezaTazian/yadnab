@@ -45,8 +45,11 @@ namespace DigitalStore.Infrastructure.Data.Repositories
         )
         {
             var questionsMap = new Dictionary<int, Question>();
+            var answersMap = new Dictionary<int, DetailedAnswer>();
+
             var connection = _context.Database.GetDbConnection();
             bool wasOpen = connection.State == ConnectionState.Open;
+
             if (!wasOpen)
                 await connection.OpenAsync();
 
@@ -72,7 +75,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                         // 1. Read Questions
                         while (await reader.ReadAsync())
                         {
-                            var q = new Question
+                            var question = new Question
                             {
                                 Id = reader.GetInt32(reader.GetOrdinal("Id")),
                                 TopicId = reader.GetInt32(reader.GetOrdinal("TopicId")),
@@ -82,63 +85,74 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 Option3 = reader.GetString(reader.GetOrdinal("Option3")),
                                 Option4 = reader.GetString(reader.GetOrdinal("Option4")),
                                 CorrectOption = reader.GetInt32(reader.GetOrdinal("CorrectOption")),
+
                                 QuestionDesigner = reader.IsDBNull(
                                     reader.GetOrdinal("QuestionDesigner")
                                 )
                                     ? null
                                     : reader.GetString(reader.GetOrdinal("QuestionDesigner")),
+
                                 QuestionYear = reader.IsDBNull(reader.GetOrdinal("QuestionYear"))
                                     ? 0
                                     : reader.GetInt32(reader.GetOrdinal("QuestionYear")),
+
                                 DifficultyLevelId = reader.GetInt32(
                                     reader.GetOrdinal("DifficultyLevelId")
                                 ),
                             };
 
-                            q.DifficultyLevel = new DifficultyLevel
+                            question.DifficultyLevel = new DifficultyLevel
                             {
-                                Id = q.DifficultyLevelId,
+                                Id = question.DifficultyLevelId,
                                 Name = reader.GetString(reader.GetOrdinal("DifficultyLevelName")),
                                 NameEn = reader.GetString(
                                     reader.GetOrdinal("DifficultyLevelNameEn")
                                 ),
                             };
 
-                            q.IsLiked =
+                            question.IsLiked =
                                 !reader.IsDBNull(reader.GetOrdinal("IsLiked"))
                                 && reader.GetBoolean(reader.GetOrdinal("IsLiked"));
 
-                            if (!reader.IsDBNull(reader.GetOrdinal("DetailedAnswerId")))
+                            questionsMap[question.Id] = question;
+                        }
+
+                        // 2. Read Detailed Answers
+                        if (await reader.NextResultAsync())
+                        {
+                            while (await reader.ReadAsync())
                             {
-                                var da = new DetailedAnswer
+                                var answer = new DetailedAnswer
                                 {
-                                    Id = reader.GetInt32(reader.GetOrdinal("DetailedAnswerId")),
-                                    QuestionId = reader.GetInt32(
-                                        reader.GetOrdinal("DetailedAnswerQuestionId")
-                                    ),
+                                    Id = reader.GetInt32(reader.GetOrdinal("Id")),
+                                    QuestionId = reader.GetInt32(reader.GetOrdinal("QuestionId")),
                                     AnswerText = reader.GetString(reader.GetOrdinal("AnswerText")),
+
                                     AnswerAuthor = reader.IsDBNull(
                                         reader.GetOrdinal("AnswerAuthor")
                                     )
                                         ? null
                                         : reader.GetString(reader.GetOrdinal("AnswerAuthor")),
+
                                     AnswerYear = reader.IsDBNull(reader.GetOrdinal("AnswerYear"))
                                         ? 0
                                         : reader.GetInt32(reader.GetOrdinal("AnswerYear")),
+
+                                    IsLiked =
+                                        !reader.IsDBNull(reader.GetOrdinal("IsLiked"))
+                                        && reader.GetBoolean(reader.GetOrdinal("IsLiked")),
                                 };
 
-                                da.IsLiked =
-                                    !reader.IsDBNull(reader.GetOrdinal("DetailedAnswerIsLiked"))
-                                    && reader.GetBoolean(
-                                        reader.GetOrdinal("DetailedAnswerIsLiked")
-                                    );
-                                q.DetailedAnswer = da;
-                            }
+                                answersMap[answer.Id] = answer;
 
-                            questionsMap[q.Id] = q;
+                                if (questionsMap.TryGetValue(answer.QuestionId, out var question))
+                                {
+                                    question.DetailedAnswers.Add(answer);
+                                }
+                            }
                         }
 
-                        // 2. Read Content Images
+                        // 3. Read Content Images
                         if (await reader.NextResultAsync())
                         {
                             while (await reader.ReadAsync())
@@ -147,46 +161,41 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 {
                                     Id = reader.GetInt32(reader.GetOrdinal("Id")),
                                     ImageUrl = reader.GetString(reader.GetOrdinal("ImageUrl")),
+
                                     DisplayOrder = reader.GetInt32(
                                         reader.GetOrdinal("DisplayOrder")
                                     ),
+
                                     AltText = reader.IsDBNull(reader.GetOrdinal("AltText"))
                                         ? null
                                         : reader.GetString(reader.GetOrdinal("AltText")),
+
                                     EntityTypeId = reader.GetInt32(
                                         reader.GetOrdinal("EntityTypeId")
                                     ),
+
                                     EntityId = reader.GetInt32(reader.GetOrdinal("EntityId")),
                                     ImageTypeId = reader.GetInt32(reader.GetOrdinal("ImageTypeId")),
                                 };
 
                                 if (
                                     image.EntityTypeId == 1
-                                    && questionsMap.TryGetValue(image.EntityId, out var q)
+                                    && questionsMap.TryGetValue(image.EntityId, out var question)
                                 )
                                 {
-                                    q.QuestionImages.Add(image);
+                                    question.QuestionImages.Add(image);
                                 }
-                                else if (image.EntityTypeId == 2)
+                                else if (
+                                    image.EntityTypeId == 2
+                                    && answersMap.TryGetValue(image.EntityId, out var answer)
+                                )
                                 {
-                                    // Find question containing this answer
-                                    // Optimized: Use a separate map for AnswerId -> DetailedAnswer if needed
-                                    // Or loop:
-                                    foreach (var quest in questionsMap.Values)
-                                    {
-                                        if (
-                                            quest.DetailedAnswer != null
-                                            && quest.DetailedAnswer.Id == image.EntityId
-                                        )
-                                        {
-                                            quest.DetailedAnswer.AnswerImages.Add(image);
-                                            break;
-                                        }
-                                    }
+                                    answer.AnswerImages.Add(image);
                                 }
                             }
                         }
-                        // 3. Read Content Blocks
+
+                        // 4. Read Content Blocks
                         if (await reader.NextResultAsync())
                         {
                             while (await reader.ReadAsync())
@@ -200,19 +209,12 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 {
                                     question.Blocks.Add(block);
                                 }
-                                else if (block.EntityTypeId == 2)
+                                else if (
+                                    block.EntityTypeId == 2
+                                    && answersMap.TryGetValue(block.EntityId, out var answer)
+                                )
                                 {
-                                    foreach (var questionItem in questionsMap.Values)
-                                    {
-                                        if (
-                                            questionItem.DetailedAnswer != null
-                                            && questionItem.DetailedAnswer.Id == block.EntityId
-                                        )
-                                        {
-                                            questionItem.DetailedAnswer.Blocks.Add(block);
-                                            break;
-                                        }
-                                    }
+                                    answer.Blocks.Add(block);
                                 }
                             }
                         }
@@ -231,8 +233,11 @@ namespace DigitalStore.Infrastructure.Data.Repositories
         public async Task<Question?> GetQuestionByIdAsync(int id, int? currentUserId = null)
         {
             Question? question = null;
+            var answersMap = new Dictionary<int, DetailedAnswer>();
+
             var connection = _context.Database.GetDbConnection();
             bool wasOpen = connection.State == ConnectionState.Open;
+
             if (!wasOpen)
                 await connection.OpenAsync();
 
@@ -268,14 +273,17 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 Option3 = reader.GetString(reader.GetOrdinal("Option3")),
                                 Option4 = reader.GetString(reader.GetOrdinal("Option4")),
                                 CorrectOption = reader.GetInt32(reader.GetOrdinal("CorrectOption")),
+
                                 QuestionDesigner = reader.IsDBNull(
                                     reader.GetOrdinal("QuestionDesigner")
                                 )
                                     ? null
                                     : reader.GetString(reader.GetOrdinal("QuestionDesigner")),
+
                                 QuestionYear = reader.IsDBNull(reader.GetOrdinal("QuestionYear"))
                                     ? 0
                                     : reader.GetInt32(reader.GetOrdinal("QuestionYear")),
+
                                 DifficultyLevelId = reader.GetInt32(
                                     reader.GetOrdinal("DifficultyLevelId")
                                 ),
@@ -293,36 +301,45 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                             question.IsLiked =
                                 !reader.IsDBNull(reader.GetOrdinal("IsLiked"))
                                 && reader.GetBoolean(reader.GetOrdinal("IsLiked"));
+                        }
 
-                            if (!reader.IsDBNull(reader.GetOrdinal("DetailedAnswerId")))
+                        // 2. Read Detailed Answers
+                        if (await reader.NextResultAsync())
+                        {
+                            while (await reader.ReadAsync())
                             {
-                                var da = new DetailedAnswer
+                                var answer = new DetailedAnswer
                                 {
-                                    Id = reader.GetInt32(reader.GetOrdinal("DetailedAnswerId")),
-                                    QuestionId = reader.GetInt32(
-                                        reader.GetOrdinal("DetailedAnswerQuestionId")
-                                    ),
+                                    Id = reader.GetInt32(reader.GetOrdinal("Id")),
+                                    QuestionId = reader.GetInt32(reader.GetOrdinal("QuestionId")),
                                     AnswerText = reader.GetString(reader.GetOrdinal("AnswerText")),
+
                                     AnswerAuthor = reader.IsDBNull(
                                         reader.GetOrdinal("AnswerAuthor")
                                     )
                                         ? null
                                         : reader.GetString(reader.GetOrdinal("AnswerAuthor")),
+
                                     AnswerYear = reader.IsDBNull(reader.GetOrdinal("AnswerYear"))
                                         ? 0
                                         : reader.GetInt32(reader.GetOrdinal("AnswerYear")),
+
+                                    IsLiked =
+                                        !reader.IsDBNull(reader.GetOrdinal("IsLiked"))
+                                        && reader.GetBoolean(reader.GetOrdinal("IsLiked")),
                                 };
-                                da.IsLiked =
-                                    !reader.IsDBNull(reader.GetOrdinal("DetailedAnswerIsLiked"))
-                                    && reader.GetBoolean(
-                                        reader.GetOrdinal("DetailedAnswerIsLiked")
-                                    );
-                                question.DetailedAnswer = da;
+
+                                answersMap[answer.Id] = answer;
+
+                                if (question != null && answer.QuestionId == question.Id)
+                                {
+                                    question.DetailedAnswers.Add(answer);
+                                }
                             }
                         }
 
-                        // 2. Read Content Images
-                        if (question != null && await reader.NextResultAsync())
+                        // 3. Read Content Images
+                        if (await reader.NextResultAsync())
                         {
                             while (await reader.ReadAsync())
                             {
@@ -330,51 +347,62 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 {
                                     Id = reader.GetInt32(reader.GetOrdinal("Id")),
                                     ImageUrl = reader.GetString(reader.GetOrdinal("ImageUrl")),
+
                                     DisplayOrder = reader.GetInt32(
                                         reader.GetOrdinal("DisplayOrder")
                                     ),
+
                                     AltText = reader.IsDBNull(reader.GetOrdinal("AltText"))
                                         ? null
                                         : reader.GetString(reader.GetOrdinal("AltText")),
+
                                     EntityTypeId = reader.GetInt32(
                                         reader.GetOrdinal("EntityTypeId")
                                     ),
+
                                     EntityId = reader.GetInt32(reader.GetOrdinal("EntityId")),
                                     ImageTypeId = reader.GetInt32(reader.GetOrdinal("ImageTypeId")),
                                 };
 
-                                if (image.EntityTypeId == 1 && image.EntityId == question.Id)
+                                if (
+                                    question != null
+                                    && image.EntityTypeId == 1
+                                    && image.EntityId == question.Id
+                                )
                                 {
                                     question.QuestionImages.Add(image);
                                 }
                                 else if (
                                     image.EntityTypeId == 2
-                                    && question.DetailedAnswer != null
-                                    && image.EntityId == question.DetailedAnswer.Id
+                                    && answersMap.TryGetValue(image.EntityId, out var answer)
                                 )
                                 {
-                                    question.DetailedAnswer.AnswerImages.Add(image);
+                                    answer.AnswerImages.Add(image);
                                 }
                             }
                         }
-                        // 3. Read Content Blocks
-                        if (question != null && await reader.NextResultAsync())
+
+                        // 4. Read Content Blocks
+                        if (await reader.NextResultAsync())
                         {
                             while (await reader.ReadAsync())
                             {
                                 var block = MapReaderToContentBlock(reader);
 
-                                if (block.EntityTypeId == 1 && block.EntityId == question.Id)
+                                if (
+                                    question != null
+                                    && block.EntityTypeId == 1
+                                    && block.EntityId == question.Id
+                                )
                                 {
                                     question.Blocks.Add(block);
                                 }
                                 else if (
                                     block.EntityTypeId == 2
-                                    && question.DetailedAnswer != null
-                                    && block.EntityId == question.DetailedAnswer.Id
+                                    && answersMap.TryGetValue(block.EntityId, out var answer)
                                 )
                                 {
-                                    question.DetailedAnswer.Blocks.Add(block);
+                                    answer.Blocks.Add(block);
                                 }
                             }
                         }

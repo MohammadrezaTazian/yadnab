@@ -20,7 +20,7 @@ namespace DigitalStore.Application.DTOs
         public int DifficultyLevelId { get; set; }
         public string? DifficultyLevelName { get; set; }
         
-        public DetailedAnswerDto? DetailedAnswer { get; set; }
+        public List<DetailedAnswerDto> DetailedAnswers { get; set; } = new();
         public bool IsLiked { get; set; }
     }
 

@@ -83,46 +83,49 @@ namespace DigitalStore.Application.Services
                 DifficultyLevelId = q.DifficultyLevelId,
                 DifficultyLevelName = q.DifficultyLevel?.Name,
                 IsLiked = q.IsLiked,
-                DetailedAnswer =
-                    q.DetailedAnswer != null
-                        ? new DetailedAnswerDto
-                        {
-                            Id = q.DetailedAnswer.Id,
-                            QuestionId = q.DetailedAnswer.QuestionId,
-                            AnswerText = q.DetailedAnswer.AnswerText,
-                            FullAnswerImage = q
-                                .DetailedAnswer.AnswerImages.FirstOrDefault(i => i.ImageTypeId == 1)
-                                ?.ImageUrl,
-                            AnswerImages = q
-                                .DetailedAnswer.AnswerImages.Select(i => new ContentImageDto
-                                {
-                                    Id = i.Id,
-                                    ImageUrl = i.ImageUrl,
-                                    DisplayOrder = i.DisplayOrder,
-                                    AltText = i.AltText,
-                                    EntityTypeId = i.EntityTypeId,
-                                    EntityId = i.EntityId,
-                                    ImageTypeId = i.ImageTypeId,
-                                })
-                                .ToList(),
-                            Blocks = q
-                                .DetailedAnswer.Blocks.Select(b => new ContentBlockDto
-                                {
-                                    Id = b.Id,
-                                    EntityTypeId = b.EntityTypeId,
-                                    EntityId = b.EntityId,
-                                    BlockType = b.BlockType,
-                                    DisplayOrder = b.DisplayOrder,
-                                    TextContent = b.TextContent,
-                                    ContentImageId = b.ContentImageId,
-                                    MediaUrl = b.MediaUrl,
-                                })
-                                .ToList(),
-                            AnswerAuthor = q.DetailedAnswer.AnswerAuthor,
-                            AnswerYear = q.DetailedAnswer.AnswerYear,
-                            IsLiked = q.DetailedAnswer.IsLiked,
-                        }
-                        : null,
+                DetailedAnswers = q
+                    .DetailedAnswers.Select(answer => new DetailedAnswerDto
+                    {
+                        Id = answer.Id,
+                        QuestionId = answer.QuestionId,
+                        AnswerText = answer.AnswerText,
+
+                        FullAnswerImage = answer
+                            .AnswerImages.FirstOrDefault(i => i.ImageTypeId == 1)
+                            ?.ImageUrl,
+
+                        AnswerImages = answer
+                            .AnswerImages.Select(i => new ContentImageDto
+                            {
+                                Id = i.Id,
+                                ImageUrl = i.ImageUrl,
+                                DisplayOrder = i.DisplayOrder,
+                                AltText = i.AltText,
+                                EntityTypeId = i.EntityTypeId,
+                                EntityId = i.EntityId,
+                                ImageTypeId = i.ImageTypeId,
+                            })
+                            .ToList(),
+
+                        Blocks = answer
+                            .Blocks.Select(b => new ContentBlockDto
+                            {
+                                Id = b.Id,
+                                EntityTypeId = b.EntityTypeId,
+                                EntityId = b.EntityId,
+                                BlockType = b.BlockType,
+                                DisplayOrder = b.DisplayOrder,
+                                TextContent = b.TextContent,
+                                ContentImageId = b.ContentImageId,
+                                MediaUrl = b.MediaUrl,
+                            })
+                            .ToList(),
+
+                        AnswerAuthor = answer.AnswerAuthor,
+                        AnswerYear = answer.AnswerYear,
+                        IsLiked = answer.IsLiked,
+                    })
+                    .ToList(),
             };
         }
     }

@@ -22,7 +22,7 @@ namespace DigitalStore.Domain.Entities
         
         public Topic Topic { get; set; } = null!;
         public DifficultyLevel DifficultyLevel { get; set; } = null!;
-        public DetailedAnswer DetailedAnswer { get; set; } = null!;
+        public List<DetailedAnswer> DetailedAnswers { get; set; } = new();
 
         public bool IsLiked { get; set; }
     }

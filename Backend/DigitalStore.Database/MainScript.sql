@@ -554,14 +554,19 @@ BEGIN
 END
 GO
 
+
 CREATE OR ALTER PROCEDURE sp_GetQuestionsByTopicId
     @TopicId INT,
     @CurrentUserId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- 1. Get Questions and Answers
-    SELECT 
+
+    /* =========================================
+       Result Set 1: Questions (unique rows)
+       ========================================= */
+
+    SELECT
         q.Id,
         q.TopicId,
         q.QuestionText,
@@ -575,41 +580,124 @@ BEGIN
         q.DifficultyLevelId,
         dl.Name AS DifficultyLevelName,
         dl.NameEn AS DifficultyLevelNameEn,
-        CAST(CASE WHEN ulq.Id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS IsLiked,
-        da.Id AS DetailedAnswerId,
-        da.QuestionId AS DetailedAnswerQuestionId,
+        CAST(
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM UserLikes ul
+                    WHERE ul.TargetId = q.Id
+                      AND ul.TargetType = 1
+                      AND ul.UserId = @CurrentUserId
+                )
+                THEN 1 ELSE 0
+            END AS BIT
+        ) AS IsLiked
+    INTO #TempQuestions
+    FROM Questions q
+    LEFT JOIN DifficultyLevels dl
+        ON q.DifficultyLevelId = dl.Id
+    WHERE q.TopicId = @TopicId;
+
+    SELECT *
+    FROM #TempQuestions
+    ORDER BY Id;
+
+
+    /* =========================================
+       Result Set 2: All Detailed Answers
+       ========================================= */
+
+    SELECT
+        da.Id,
+        da.QuestionId,
         da.AnswerText,
         da.AnswerAuthor,
         da.AnswerYear,
-        CAST(CASE WHEN ulda.Id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS DetailedAnswerIsLiked
-    INTO #TempQuestions
-    FROM Questions q
-    LEFT JOIN DifficultyLevels dl ON q.DifficultyLevelId = dl.Id
-    LEFT JOIN DetailedAnswers da ON q.Id = da.QuestionId
-    LEFT JOIN UserLikes ulq ON q.Id = ulq.TargetId AND ulq.TargetType = 1 AND ulq.UserId = @CurrentUserId
-    LEFT JOIN UserLikes ulda ON da.Id = ulda.TargetId AND ulda.TargetType = 2 AND ulda.UserId = @CurrentUserId
-    WHERE q.TopicId = @TopicId;
+        CAST(
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM UserLikes ul
+                    WHERE ul.TargetId = da.Id
+                      AND ul.TargetType = 2
+                      AND ul.UserId = @CurrentUserId
+                )
+                THEN 1 ELSE 0
+            END AS BIT
+        ) AS IsLiked
+    INTO #TempAnswers
+    FROM DetailedAnswers da
+    INNER JOIN #TempQuestions tq
+        ON tq.Id = da.QuestionId;
 
-    -- Return the questions
-    SELECT * FROM #TempQuestions;
+    SELECT *
+    FROM #TempAnswers
+    ORDER BY QuestionId, Id;
 
-    -- 2. Get Content Images (for Questions and DetailedAnswers)
-    SELECT ci.* 
+
+    /* =========================================
+       Result Set 3: Images
+       EntityTypeId = 1: Question
+       EntityTypeId = 2: DetailedAnswer
+       ========================================= */
+
+    SELECT ci.*
     FROM ContentImages ci
-    JOIN #TempQuestions tq ON (ci.EntityTypeId = 1 AND ci.EntityId = tq.Id) OR (ci.EntityTypeId = 2 AND ci.EntityId = tq.DetailedAnswerId)
+    WHERE
+        (
+            ci.EntityTypeId = 1
+            AND EXISTS (
+                SELECT 1
+                FROM #TempQuestions tq
+                WHERE tq.Id = ci.EntityId
+            )
+        )
+        OR
+        (
+            ci.EntityTypeId = 2
+            AND EXISTS (
+                SELECT 1
+                FROM #TempAnswers ta
+                WHERE ta.Id = ci.EntityId
+            )
+        )
     ORDER BY ci.EntityTypeId, ci.EntityId, ci.DisplayOrder;
 
-    -- 3. Get ordered ContentBlocks
+
+    /* =========================================
+       Result Set 4: Content Blocks
+       EntityTypeId = 1: Question
+       EntityTypeId = 2: DetailedAnswer
+       ========================================= */
+
     SELECT cb.*
     FROM ContentBlocks cb
-    INNER JOIN #TempQuestions tq
-        ON (cb.EntityTypeId = 1 AND cb.EntityId = tq.Id)
-        OR (cb.EntityTypeId = 2 AND cb.EntityId = tq.DetailedAnswerId)
+    WHERE
+        (
+            cb.EntityTypeId = 1
+            AND EXISTS (
+                SELECT 1
+                FROM #TempQuestions tq
+                WHERE tq.Id = cb.EntityId
+            )
+        )
+        OR
+        (
+            cb.EntityTypeId = 2
+            AND EXISTS (
+                SELECT 1
+                FROM #TempAnswers ta
+                WHERE ta.Id = cb.EntityId
+            )
+        )
     ORDER BY cb.EntityTypeId, cb.EntityId, cb.DisplayOrder;
 
+
+    DROP TABLE #TempAnswers;
     DROP TABLE #TempQuestions;
 END
 GO
+
 
 CREATE OR ALTER PROCEDURE sp_GetQuestionById
     @QuestionId INT,
@@ -617,8 +705,12 @@ CREATE OR ALTER PROCEDURE sp_GetQuestionById
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- 1. Get Question
-    SELECT 
+
+    /* =========================================
+       Result Set 1: Question
+       ========================================= */
+
+    SELECT
         q.Id,
         q.TopicId,
         q.QuestionText,
@@ -632,40 +724,119 @@ BEGIN
         q.DifficultyLevelId,
         dl.Name AS DifficultyLevelName,
         dl.NameEn AS DifficultyLevelNameEn,
-        CAST(CASE WHEN ulq.Id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS IsLiked,
-        da.Id AS DetailedAnswerId,
-        da.QuestionId AS DetailedAnswerQuestionId,
+        CAST(
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM UserLikes ul
+                    WHERE ul.TargetId = q.Id
+                      AND ul.TargetType = 1
+                      AND ul.UserId = @CurrentUserId
+                )
+                THEN 1 ELSE 0
+            END AS BIT
+        ) AS IsLiked
+    INTO #TempQuestionById
+    FROM Questions q
+    LEFT JOIN DifficultyLevels dl
+        ON q.DifficultyLevelId = dl.Id
+    WHERE q.Id = @QuestionId;
+
+    SELECT *
+    FROM #TempQuestionById;
+
+
+    /* =========================================
+       Result Set 2: All Detailed Answers
+       ========================================= */
+
+    SELECT
+        da.Id,
+        da.QuestionId,
         da.AnswerText,
         da.AnswerAuthor,
         da.AnswerYear,
-        CAST(CASE WHEN ulda.Id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS DetailedAnswerIsLiked
-    INTO #TempQuestionById
-    FROM Questions q
-    LEFT JOIN DifficultyLevels dl ON q.DifficultyLevelId = dl.Id
-    LEFT JOIN DetailedAnswers da ON q.Id = da.QuestionId
-    LEFT JOIN UserLikes ulq ON q.Id = ulq.TargetId AND ulq.TargetType = 1 AND ulq.UserId = @CurrentUserId
-    LEFT JOIN UserLikes ulda ON da.Id = ulda.TargetId AND ulda.TargetType = 2 AND ulda.UserId = @CurrentUserId
-    WHERE q.Id = @QuestionId;
+        CAST(
+            CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM UserLikes ul
+                    WHERE ul.TargetId = da.Id
+                      AND ul.TargetType = 2
+                      AND ul.UserId = @CurrentUserId
+                )
+                THEN 1 ELSE 0
+            END AS BIT
+        ) AS IsLiked
+    INTO #TempAnswersById
+    FROM DetailedAnswers da
+    INNER JOIN #TempQuestionById tq
+        ON tq.Id = da.QuestionId;
 
-    SELECT * FROM #TempQuestionById;
+    SELECT *
+    FROM #TempAnswersById
+    ORDER BY QuestionId, Id;
 
-    -- 2. Get Images
-    SELECT ci.* 
+
+    /* =========================================
+       Result Set 3: Images
+       ========================================= */
+
+    SELECT ci.*
     FROM ContentImages ci
-    JOIN #TempQuestionById tq ON (ci.EntityTypeId = 1 AND ci.EntityId = tq.Id) OR (ci.EntityTypeId = 2 AND ci.EntityId = tq.DetailedAnswerId)
+    WHERE
+        (
+            ci.EntityTypeId = 1
+            AND EXISTS (
+                SELECT 1
+                FROM #TempQuestionById tq
+                WHERE tq.Id = ci.EntityId
+            )
+        )
+        OR
+        (
+            ci.EntityTypeId = 2
+            AND EXISTS (
+                SELECT 1
+                FROM #TempAnswersById ta
+                WHERE ta.Id = ci.EntityId
+            )
+        )
     ORDER BY ci.EntityTypeId, ci.EntityId, ci.DisplayOrder;
 
-    -- 3. Get ordered ContentBlocks
+
+    /* =========================================
+       Result Set 4: Content Blocks
+       ========================================= */
+
     SELECT cb.*
     FROM ContentBlocks cb
-    INNER JOIN #TempQuestionById tq
-        ON (cb.EntityTypeId = 1 AND cb.EntityId = tq.Id)
-        OR (cb.EntityTypeId = 2 AND cb.EntityId = tq.DetailedAnswerId)
+    WHERE
+        (
+            cb.EntityTypeId = 1
+            AND EXISTS (
+                SELECT 1
+                FROM #TempQuestionById tq
+                WHERE tq.Id = cb.EntityId
+            )
+        )
+        OR
+        (
+            cb.EntityTypeId = 2
+            AND EXISTS (
+                SELECT 1
+                FROM #TempAnswersById ta
+                WHERE ta.Id = cb.EntityId
+            )
+        )
     ORDER BY cb.EntityTypeId, cb.EntityId, cb.DisplayOrder;
 
+
+    DROP TABLE #TempAnswersById;
     DROP TABLE #TempQuestionById;
 END
 GO
+
 
 CREATE OR ALTER PROCEDURE sp_GetEducationContentsByTopicId
     @TopicId INT,

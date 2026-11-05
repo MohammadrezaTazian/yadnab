@@ -29,6 +29,7 @@ import 'package:education_app/features/education/domain/entities/education_conte
 import 'package:education_app/features/education/data/models/education_content_model.dart';
 import 'package:education_app/features/quiz/domain/entities/question.dart';
 import 'package:education_app/features/content_management/presentation/pages/question_form_page.dart';
+import 'package:education_app/features/content_management/presentation/pages/detailed_answer_form_page.dart';
 import 'package:education_app/features/quiz/data/models/question_model.dart';
 import 'dart:async';
 
@@ -195,10 +196,7 @@ class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.createDetailedAnswer,
-              builder: (context, state) =>
-                  const ContentManagementPlaceholderPage(
-                    title: 'ثبت پاسخ تشریحی',
-                  ),
+              builder: (context, state) => const DetailedAnswerFormPage(),
             ),
             GoRoute(
               path: AppRoutes.createEducationContent,
@@ -540,6 +538,17 @@ class AppRouter {
             final imageType =
                 state.uri.queryParameters['imageType'] ?? 'question';
 
+            final answerIdStr = state.uri.queryParameters['answerId'];
+            final rawAnswerId = extra?['answerId'];
+
+            final answerId = rawAnswerId is num
+                ? rawAnswerId.toInt()
+                : (rawAnswerId != null
+                      ? int.tryParse('$rawAnswerId')
+                      : (answerIdStr != null
+                            ? int.tryParse(answerIdStr)
+                            : null));
+
             final imageUrl =
                 extra?['imageUrl'] as String? ??
                 state.uri.queryParameters['imageUrl'] ??
@@ -595,6 +604,7 @@ class AppRouter {
               questionId: questionId,
               topicId: topicId,
               imageType: imageType,
+              answerId: answerId,
               index: index,
               topicTitle: topicTitle,
               packageId: packageId,
@@ -626,6 +636,7 @@ class _ImageViewerPage extends StatefulWidget {
   final int? questionId;
   final int? topicId;
   final String imageType;
+  final int? answerId;
 
   final int? index;
   final String? topicTitle;
@@ -639,6 +650,7 @@ class _ImageViewerPage extends StatefulWidget {
     this.questionId,
     this.topicId,
     required this.imageType,
+    this.answerId,
     this.index,
     this.topicTitle,
     this.packageId,
@@ -672,7 +684,15 @@ class _ImageViewerPageState extends State<_ImageViewerPage> {
     }
 
     if (widget.imageType == 'answer') {
-      return question.detailedAnswer?.fullPageImage ?? '';
+      final answerId = widget.answerId;
+
+      if (answerId == null) return '';
+
+      for (final answer in question.detailedAnswers) {
+        if (answer.id == answerId) {
+          return answer.fullPageImage ?? '';
+        }
+      }
     }
 
     return '';

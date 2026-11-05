@@ -48,19 +48,20 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
   bool _isAnswerVisible = false;
   bool _showComments = false;
   bool _isLiked = false;
-  bool _showAnswerComments = false;
-  bool _isAnswerLiked = false;
   int? _selectedOption;
+  // Independent state for each detailed answer
+  final Map<int, bool> _answerLikes = {};
+  final Map<int, bool> _answerCommentsVisibility = {};
+  final Map<int, int> _answerViewModes = {};
+  final Map<int, TransformationController> _answerTransformControllers = {};
 
   // View modes: 0 = Text Mode, 1 = Full Image Mode
   int _questionViewMode = 0;
-  int _answerViewMode = 0;
 
   final TransformationController _questionTransformController =
       TransformationController();
-  final TransformationController _answerTransformController =
-      TransformationController();
 
+  @override
   @override
   void initState() {
     super.initState();
@@ -69,19 +70,36 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
 
     if (_question != null) {
       _isLiked = _question!.isLiked;
-
-      if (_question!.detailedAnswer != null) {
-        _isAnswerLiked = _question!.detailedAnswer!.isLiked;
-      }
+      _initializeAnswerStates(_question!.detailedAnswers);
     }
+  }
+
+  void _initializeAnswerStates(List<DetailedAnswer> answers) {
+    for (final answer in answers) {
+      _answerLikes.putIfAbsent(answer.id, () => answer.isLiked);
+      _answerCommentsVisibility.putIfAbsent(answer.id, () => false);
+      _answerViewModes.putIfAbsent(answer.id, () => 0);
+    }
+  }
+
+  TransformationController _answerControllerFor(int answerId) {
+    return _answerTransformControllers.putIfAbsent(
+      answerId,
+      () => TransformationController(),
+    );
   }
 
   Question get _currentQuestion => _question!;
 
   @override
+  @override
   void dispose() {
     _questionTransformController.dispose();
-    _answerTransformController.dispose();
+
+    for (final controller in _answerTransformControllers.values) {
+      controller.dispose();
+    }
+
     super.dispose();
   }
 
@@ -97,12 +115,6 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     });
   }
 
-  void _toggleAnswerComments() {
-    setState(() {
-      _showAnswerComments = !_showAnswerComments;
-    });
-  }
-
   Future<void> _toggleLike() async {
     final toggleLike = getIt<ToggleLike>();
     final result = await toggleLike(
@@ -115,19 +127,25 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     });
   }
 
-  Future<void> _toggleAnswerLike() async {
-    if (_currentQuestion.detailedAnswer == null) return;
+  void _toggleAnswerComments(int answerId) {
+    setState(() {
+      _answerCommentsVisibility[answerId] =
+          !(_answerCommentsVisibility[answerId] ?? false);
+    });
+  }
 
+  Future<void> _toggleAnswerLike(int answerId) async {
     final toggleLike = getIt<ToggleLike>();
+
     final result = await toggleLike(
-      ToggleLikeParams(
-        targetId: _currentQuestion.detailedAnswer!.id,
-        targetType: 2,
-      ),
+      ToggleLikeParams(targetId: answerId, targetType: 2),
     );
+
+    if (!mounted) return;
+
     result.fold((failure) {}, (isLiked) {
       setState(() {
-        _isAnswerLiked = isLiked;
+        _answerLikes[answerId] = isLiked;
       });
     });
   }
@@ -192,6 +210,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     String imageUrl,
     String title, {
     required String imageType,
+    int? answerId,
   }) {
     final uri = Uri(
       path: '/image-viewer',
@@ -199,6 +218,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
         'questionId': '${_currentQuestion.id}',
         'topicId': '${widget.topicId}',
         'imageType': imageType,
+        if (answerId != null) 'answerId': '$answerId',
       },
     ).toString();
 
@@ -230,9 +250,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                 _question = state.question;
                 _isLiked = state.question.isLiked;
 
-                if (state.question.detailedAnswer != null) {
-                  _isAnswerLiked = state.question.detailedAnswer!.isLiked;
-                }
+                _initializeAnswerStates(state.question.detailedAnswers);
               });
             }
           },
@@ -442,7 +460,8 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                               height: 180,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
-                                itemCount: _currentQuestion.contentImages.length,
+                                itemCount:
+                                    _currentQuestion.contentImages.length,
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(width: 8),
                                 itemBuilder: (context, index) {
@@ -580,15 +599,18 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                         ),
                       ),
 
-                      // Detailed Answer Section
+                      // Detailed Answer Sections
                       if (_isAnswerVisible &&
-                          _currentQuestion.detailedAnswer != null) ...[
-                        const SizedBox(height: 24),
-                        _buildDetailedAnswerSection(
-                          _currentQuestion.detailedAnswer!,
-                          colorScheme,
-                          textTheme,
-                        ),
+                          _currentQuestion.detailedAnswers.isNotEmpty) ...[
+                        for (final answer
+                            in _currentQuestion.detailedAnswers) ...[
+                          const SizedBox(height: 24),
+                          _buildDetailedAnswerSection(
+                            answer,
+                            colorScheme,
+                            textTheme,
+                          ),
+                        ],
                       ],
                     ],
                   ),
@@ -653,6 +675,12 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     TextTheme textTheme,
   ) {
     final hasAnswerFullImage = answer.fullPageImage != null;
+    final answerId = answer.id;
+
+    final isAnswerLiked = _answerLikes[answerId] ?? answer.isLiked;
+    final showAnswerComments = _answerCommentsVisibility[answerId] ?? false;
+    final answerViewMode = _answerViewModes[answerId] ?? 0;
+    final answerController = _answerControllerFor(answerId);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -686,15 +714,15 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                       label: Text(AppLocalizations.of(context)!.image),
                     ),
                   ],
-                  selected: {_answerViewMode},
+                  selected: {answerViewMode},
                   style: const ButtonStyle(
                     visualDensity: VisualDensity.compact,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onSelectionChanged: (Set<int> newSelection) {
                     setState(() {
-                      _answerViewMode = newSelection.first;
-                      _answerTransformController.value = Matrix4.identity();
+                      _answerViewModes[answerId] = newSelection.first;
+                      answerController.value = Matrix4.identity();
                     });
                   },
                 ),
@@ -702,7 +730,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
           ),
           const SizedBox(height: 12),
 
-          if (_answerViewMode == 0 || !hasAnswerFullImage) ...[
+          if (answerViewMode == 0 || !hasAnswerFullImage) ...[
             if (answer.blocks.isNotEmpty) ...[
               ContentBlocksRenderer(
                 blocks: answer.blocks,
@@ -711,7 +739,6 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
             ] else ...[
               LatexText(answer.answerText, style: textTheme.bodyMedium),
 
-              // Answer Images
               if (answer.contentImages.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 SizedBox(
@@ -732,16 +759,16 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
             _buildZoomableImageCard(
               imageUrl: answer.fullPageImage!,
               imageType: 'answer',
+              answerId: answerId,
               title: AppLocalizations.of(
                 context,
               )!.detailedAnswerImage(widget.index),
-              controller: _answerTransformController,
+              controller: answerController,
               colorScheme: colorScheme,
               textTheme: textTheme,
             ),
           ],
 
-          // Author
           if (answer.answerAuthor != null) ...[
             const SizedBox(height: 8),
             Text(': ', style: textTheme.bodySmall),
@@ -756,31 +783,31 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
             children: [
               IconButton(
                 icon: Icon(
-                  _isAnswerLiked
+                  isAnswerLiked
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
                 ),
-                color: _isAnswerLiked ? AppColors.error : colorScheme.outline,
-                onPressed: _toggleAnswerLike,
+                color: isAnswerLiked ? AppColors.error : colorScheme.outline,
+                onPressed: () => _toggleAnswerLike(answerId),
               ),
               IconButton(
                 icon: Icon(
-                  _showAnswerComments
+                  showAnswerComments
                       ? Icons.chat_bubble_rounded
                       : Icons.chat_bubble_outline_rounded,
                 ),
-                color: _showAnswerComments
+                color: showAnswerComments
                     ? colorScheme.primary
                     : colorScheme.outline,
-                onPressed: _toggleAnswerComments,
+                onPressed: () => _toggleAnswerComments(answerId),
               ),
             ],
           ),
 
           // Answer Comments
-          if (_showAnswerComments) ...[
+          if (showAnswerComments) ...[
             const SizedBox(height: 8),
-            CommentSectionWidget(targetId: answer.id, targetType: 2),
+            CommentSectionWidget(targetId: answerId, targetType: 2),
           ],
         ],
       ),
@@ -791,6 +818,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     required String imageUrl,
     required String title,
     required String imageType,
+    int? answerId,
     required TransformationController controller,
     required ColorScheme colorScheme,
     required TextTheme textTheme,
@@ -837,6 +865,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                     imageUrl,
                     title,
                     imageType: imageType,
+                    answerId: answerId,
                   ),
                 ),
               ],
