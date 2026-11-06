@@ -20,6 +20,7 @@ import 'package:education_app/features/education/presentation/pages/education_co
 import 'package:education_app/features/education/presentation/pages/education_content_detail_page.dart';
 import 'package:education_app/features/quiz/presentation/pages/quiz_list_page.dart';
 import 'package:education_app/features/quiz/presentation/pages/question_detail_page.dart';
+import 'package:education_app/features/content_management/presentation/pages/education_content_form_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:education_app/core/utils/url_helper.dart';
 import 'package:education_app/injection_container.dart';
@@ -200,10 +201,7 @@ class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.createEducationContent,
-              builder: (context, state) =>
-                  const ContentManagementPlaceholderPage(
-                    title: 'ثبت محتوای آموزشی',
-                  ),
+              builder: (context, state) => const EducationContentFormPage(),
             ),
           ],
         ),
