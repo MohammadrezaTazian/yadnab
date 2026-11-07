@@ -1,5 +1,4 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
@@ -12,18 +11,27 @@ namespace DigitalStore.Api.Swagger
             var path = context.ApiDescription.RelativePath?.Trim('/');
             var method = context.ApiDescription.HttpMethod;
 
-            if (!string.Equals(method, "POST", System.StringComparison.OrdinalIgnoreCase))
-                return;
-
-            var targetPaths = new HashSet<string>(
-                System.StringComparer.OrdinalIgnoreCase)
+            var postPaths = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
             {
                 "api/ContentManagement/questions",
                 "api/ContentManagement/questions/{questionId}/detailed-answer",
-                "api/ContentManagement/education-contents"
+                "api/ContentManagement/education-contents",
             };
 
-            if (path == null || !targetPaths.Contains(path))
+            bool isSupportedPost =
+                string.Equals(method, "POST", System.StringComparison.OrdinalIgnoreCase)
+                && path != null
+                && postPaths.Contains(path);
+
+            bool isSupportedUpdate =
+                string.Equals(method, "PUT", System.StringComparison.OrdinalIgnoreCase)
+                && string.Equals(
+                    path,
+                    "api/ContentManagement/education-contents/{id}",
+                    System.StringComparison.OrdinalIgnoreCase
+                );
+
+            if (!isSupportedPost && !isSupportedUpdate)
                 return;
 
             operation.RequestBody = new OpenApiRequestBody
@@ -42,7 +50,7 @@ namespace DigitalStore.Api.Swagger
                                 ["Data"] = new OpenApiSchema
                                 {
                                     Type = "string",
-                                    Description = "JSON payload"
+                                    Description = "JSON payload",
                                 },
                                 ["Files"] = new OpenApiSchema
                                 {
@@ -50,29 +58,26 @@ namespace DigitalStore.Api.Swagger
                                     Items = new OpenApiSchema
                                     {
                                         Type = "string",
-                                        Format = "binary"
-                                    }
+                                        Format = "binary",
+                                    },
                                 },
                                 ["FileKeys"] = new OpenApiSchema
                                 {
                                     Type = "array",
-                                    Items = new OpenApiSchema
-                                    {
-                                        Type = "string"
-                                    }
-                                }
-                            }
+                                    Items = new OpenApiSchema { Type = "string" },
+                                },
+                            },
                         },
                         Encoding =
                         {
                             ["FileKeys"] = new OpenApiEncoding
                             {
                                 Style = ParameterStyle.Form,
-                                Explode = true
-                            }
-                        }
-                    }
-                }
+                                Explode = true,
+                            },
+                        },
+                    },
+                },
             };
         }
     }

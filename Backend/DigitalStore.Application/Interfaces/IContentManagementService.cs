@@ -8,15 +8,19 @@ namespace DigitalStore.Application.Interfaces
     {
         Task<List<EntitySearchResultDto>> SearchEntitiesAsync(int entityTypeId, string? searchText);
         Task<List<DifficultyLevelDto>> GetDifficultyLevelsAsync();
-        Task<ContentImageDto?> UploadImageAsync(UploadContentImageDto uploadDto, string? webRootPath = null);
+        Task<ContentImageDto?> UploadImageAsync(
+            UploadContentImageDto uploadDto,
+            string? webRootPath = null
+        );
 
         Task<int> CreateQuestionAsync(ContentManagementFormDto form);
 
-        Task<int> CreateDetailedAnswerAsync(
-            int questionId,
-            ContentManagementFormDto form);
+        Task<int> CreateDetailedAnswerAsync(int questionId, ContentManagementFormDto form);
 
         Task<int> CreateEducationContentAsync(ContentManagementFormDto form);
+        Task<int> UpdateEducationContentAsync(
+            int educationContentId,
+            ContentManagementFormDto form
+        );
     }
 }
-

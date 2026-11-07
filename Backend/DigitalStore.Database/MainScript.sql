@@ -1782,6 +1782,607 @@ BEGIN
 END;
 GO
 
+/* =========================================================
+   Update Education Content + Images + Content Blocks
+   EntityTypeId = 3
+   ========================================================= */
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateEducationContentWithBlocks
+    @EducationContentId INT,
+    @TopicId INT,
+    @Title NVARCHAR(200),
+    @ContentText NVARCHAR(MAX) = NULL,
+    @MediaUrl NVARCHAR(MAX) = NULL,
+    @MediaType NVARCHAR(50) = NULL,
+    @TeacherName NVARCHAR(100) = NULL,
+    @ImagesJson NVARCHAR(MAX) = N'[]',
+    @BlocksJson NVARCHAR(MAX) = N'[]'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    /* =============================================
+       1. Validate JSON
+       ============================================= */
+
+    IF @ImagesJson IS NULL
+       OR ISJSON(@ImagesJson) <> 1
+       OR LEFT(LTRIM(@ImagesJson), 1) <> '['
+    BEGIN
+        ;THROW 50301, 'ImagesJson must be a valid JSON array.', 1;
+    END;
+
+    IF @BlocksJson IS NULL
+       OR ISJSON(@BlocksJson) <> 1
+       OR LEFT(LTRIM(@BlocksJson), 1) <> '['
+    BEGIN
+        ;THROW 50302, 'BlocksJson must be a valid JSON array.', 1;
+    END;
+
+
+    /* =============================================
+       2. Temporary tables
+       ============================================= */
+
+    DECLARE @Images TABLE
+    (
+        ContentImageId INT NULL,
+        FileKey NVARCHAR(100) NULL,
+        ImageUrl NVARCHAR(500) NULL,
+        AltText NVARCHAR(200) NULL,
+        DisplayOrder INT NOT NULL,
+        ImageTypeId INT NOT NULL
+    );
+
+    DECLARE @Blocks TABLE
+    (
+        BlockType NVARCHAR(20) NOT NULL,
+        DisplayOrder INT NOT NULL,
+        TextContent NVARCHAR(MAX) NULL,
+        ContentImageId INT NULL,
+        FileKey NVARCHAR(100) NULL,
+        MediaUrl NVARCHAR(MAX) NULL
+    );
+
+    DECLARE @ImageMap TABLE
+    (
+        ContentImageId INT NOT NULL,
+        FileKey NVARCHAR(100) NULL
+    );
+
+    DECLARE @RemovedImages TABLE
+    (
+        Id INT PRIMARY KEY,
+        ImageUrl NVARCHAR(500) NOT NULL
+    );
+
+    DECLARE @RemovedImageUrls TABLE
+    (
+        ImageUrl NVARCHAR(500) NOT NULL
+    );
+
+
+    /* =============================================
+       3. Parse images JSON
+       ============================================= */
+
+    INSERT INTO @Images
+    (
+        ContentImageId,
+        FileKey,
+        ImageUrl,
+        AltText,
+        DisplayOrder,
+        ImageTypeId
+    )
+    SELECT
+        ContentImageId,
+        FileKey,
+        ImageUrl,
+        AltText,
+        DisplayOrder,
+        ISNULL(ImageTypeId, 6)
+    FROM OPENJSON(@ImagesJson)
+    WITH
+    (
+        ContentImageId INT '$.contentImageId',
+        FileKey NVARCHAR(100) '$.fileKey',
+        ImageUrl NVARCHAR(500) '$.imageUrl',
+        AltText NVARCHAR(200) '$.altText',
+        DisplayOrder INT '$.displayOrder',
+        ImageTypeId INT '$.imageTypeId'
+    );
+
+
+    /* =============================================
+       4. Parse blocks JSON
+       ============================================= */
+
+    INSERT INTO @Blocks
+    (
+        BlockType,
+        DisplayOrder,
+        TextContent,
+        ContentImageId,
+        FileKey,
+        MediaUrl
+    )
+    SELECT
+        BlockType,
+        DisplayOrder,
+        TextContent,
+        ContentImageId,
+        FileKey,
+        MediaUrl
+    FROM OPENJSON(@BlocksJson)
+    WITH
+    (
+        BlockType NVARCHAR(20) '$.blockType',
+        DisplayOrder INT '$.displayOrder',
+        TextContent NVARCHAR(MAX) '$.textContent',
+        ContentImageId INT '$.contentImageId',
+        FileKey NVARCHAR(100) '$.fileKey',
+        MediaUrl NVARCHAR(MAX) '$.mediaUrl'
+    );
+
+
+    /* =============================================
+       5. Validate images
+       ============================================= */
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Images
+        WHERE DisplayOrder < 0
+           OR ImageTypeId NOT BETWEEN 1 AND 6
+           OR
+           (
+               ContentImageId IS NOT NULL
+               AND
+               (
+                   FileKey IS NOT NULL
+                   OR ImageUrl IS NOT NULL
+               )
+           )
+           OR
+           (
+               ContentImageId IS NULL
+               AND
+               (
+                   FileKey IS NULL
+                   OR LTRIM(RTRIM(FileKey)) = ''
+                   OR ImageUrl IS NULL
+                   OR LTRIM(RTRIM(ImageUrl)) = ''
+               )
+           )
+    )
+    BEGIN
+        ;THROW 50303, 'Invalid image data.', 1;
+    END;
+
+
+    IF EXISTS
+    (
+        SELECT ContentImageId
+        FROM @Images
+        WHERE ContentImageId IS NOT NULL
+        GROUP BY ContentImageId
+        HAVING COUNT(*) > 1
+    )
+    BEGIN
+        ;THROW 50304, 'Duplicate contentImageId.', 1;
+    END;
+
+
+    IF EXISTS
+    (
+        SELECT FileKey
+        FROM @Images
+        WHERE FileKey IS NOT NULL
+        GROUP BY FileKey
+        HAVING COUNT(*) > 1
+    )
+    BEGIN
+        ;THROW 50305, 'Duplicate image fileKey.', 1;
+    END;
+
+
+    IF
+    (
+        SELECT COUNT(*)
+        FROM @Images
+        WHERE ImageTypeId = 1
+    ) > 1
+    BEGIN
+        ;THROW 50306, 'Only one full-page image is allowed.', 1;
+    END;
+
+
+    /* =============================================
+       6. Validate blocks
+       ============================================= */
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks
+        WHERE BlockType NOT IN ('text', 'latex', 'image', 'video')
+           OR DisplayOrder < 0
+
+           OR
+           (
+               BlockType IN ('text', 'latex')
+               AND
+               (
+                   TextContent IS NULL
+                   OR ContentImageId IS NOT NULL
+                   OR FileKey IS NOT NULL
+                   OR MediaUrl IS NOT NULL
+               )
+           )
+
+           OR
+           (
+               BlockType = 'image'
+               AND
+               (
+                   TextContent IS NOT NULL
+                   OR MediaUrl IS NOT NULL
+                   OR
+                   (
+                       ContentImageId IS NULL
+                       AND FileKey IS NULL
+                   )
+                   OR
+                   (
+                       ContentImageId IS NOT NULL
+                       AND FileKey IS NOT NULL
+                   )
+               )
+           )
+
+           OR
+           (
+               BlockType = 'video'
+               AND
+               (
+                   MediaUrl IS NULL
+                   OR LTRIM(RTRIM(MediaUrl)) = ''
+                   OR TextContent IS NOT NULL
+                   OR ContentImageId IS NOT NULL
+                   OR FileKey IS NOT NULL
+               )
+           )
+    )
+    BEGIN
+        ;THROW 50307, 'Invalid content block data.', 1;
+    END;
+
+
+    /* =============================================
+       7. Validate image block references
+       ============================================= */
+
+    IF EXISTS
+    (
+        SELECT 1
+        FROM @Blocks B
+        WHERE B.BlockType = 'image'
+          AND
+          (
+              (
+                  B.ContentImageId IS NOT NULL
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM @Images I
+                      WHERE I.ContentImageId = B.ContentImageId
+                  )
+              )
+              OR
+              (
+                  B.FileKey IS NOT NULL
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM @Images I
+                      WHERE I.FileKey = B.FileKey
+                  )
+              )
+          )
+    )
+    BEGIN
+        ;THROW 50308, 'An image block references an unknown image.', 1;
+    END;
+
+
+    /* =============================================
+       8. Update transaction
+       ============================================= */
+
+    DECLARE @ExistingEducationContentId INT;
+
+    BEGIN TRY
+
+        BEGIN TRANSACTION;
+
+
+        /* Lock and verify the target content */
+
+        SELECT
+            @ExistingEducationContentId = Id
+        FROM dbo.EducationContents WITH (UPDLOCK, HOLDLOCK)
+        WHERE Id = @EducationContentId;
+
+
+        IF @ExistingEducationContentId IS NULL
+        BEGIN
+            ;THROW 50309, 'Education content not found.', 1;
+        END;
+
+
+        /* =============================================
+           9. Verify ownership of existing images
+           ============================================= */
+
+        IF EXISTS
+        (
+            SELECT 1
+            FROM @Images I
+            WHERE I.ContentImageId IS NOT NULL
+              AND NOT EXISTS
+              (
+                  SELECT 1
+                  FROM dbo.ContentImages CI WITH (UPDLOCK, HOLDLOCK)
+                  WHERE CI.Id = I.ContentImageId
+                    AND CI.EntityTypeId = 3
+                    AND CI.EntityId = @EducationContentId
+              )
+        )
+        BEGIN
+            ;THROW 50310, 'An image does not belong to this education content.', 1;
+        END;
+
+
+        /* =============================================
+           10. Collect images that will be removed
+           ============================================= */
+
+        INSERT INTO @RemovedImages
+        (
+            Id,
+            ImageUrl
+        )
+        SELECT
+            CI.Id,
+            CI.ImageUrl
+        FROM dbo.ContentImages CI
+        WHERE CI.EntityTypeId = 3
+          AND CI.EntityId = @EducationContentId
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM @Images I
+              WHERE I.ContentImageId = CI.Id
+          );
+
+
+        /* =============================================
+           11. Delete old blocks
+           ============================================= */
+
+        DELETE FROM dbo.ContentBlocks
+        WHERE EntityTypeId = 3
+          AND EntityId = @EducationContentId;
+
+
+        /* =============================================
+           12. Delete omitted images
+           ============================================= */
+
+        DELETE CI
+        FROM dbo.ContentImages CI
+        INNER JOIN @RemovedImages R
+            ON R.Id = CI.Id
+        WHERE CI.EntityTypeId = 3
+          AND CI.EntityId = @EducationContentId;
+
+
+        /* =============================================
+           13. Release old full-page image constraint
+           ============================================= */
+
+        UPDATE CI
+        SET ImageTypeId = I.ImageTypeId
+        FROM dbo.ContentImages CI
+        INNER JOIN @Images I
+            ON I.ContentImageId = CI.Id
+        WHERE CI.EntityTypeId = 3
+          AND CI.EntityId = @EducationContentId
+          AND CI.ImageTypeId = 1
+          AND I.ImageTypeId <> 1;
+
+
+        /* =============================================
+           14. Update existing images
+           ============================================= */
+
+        UPDATE CI
+        SET
+            AltText = I.AltText,
+            DisplayOrder = I.DisplayOrder,
+            ImageTypeId = I.ImageTypeId
+        FROM dbo.ContentImages CI
+        INNER JOIN @Images I
+            ON I.ContentImageId = CI.Id
+        WHERE CI.EntityTypeId = 3
+          AND CI.EntityId = @EducationContentId;
+
+
+        /* =============================================
+           15. Map existing images
+           ============================================= */
+
+        INSERT INTO @ImageMap
+        (
+            ContentImageId,
+            FileKey
+        )
+        SELECT
+            ContentImageId,
+            NULL
+        FROM @Images
+        WHERE ContentImageId IS NOT NULL;
+
+
+        /* =============================================
+           16. Insert new images and map FileKeys
+           ============================================= */
+
+        MERGE dbo.ContentImages AS Target
+        USING
+        (
+            SELECT
+                FileKey,
+                ImageUrl,
+                AltText,
+                DisplayOrder,
+                ImageTypeId
+            FROM @Images
+            WHERE ContentImageId IS NULL
+        ) AS Source
+            ON 1 = 0
+
+        WHEN NOT MATCHED THEN
+            INSERT
+            (
+                ImageUrl,
+                DisplayOrder,
+                AltText,
+                EntityTypeId,
+                EntityId,
+                ImageTypeId
+            )
+            VALUES
+            (
+                Source.ImageUrl,
+                Source.DisplayOrder,
+                Source.AltText,
+                3,
+                @EducationContentId,
+                Source.ImageTypeId
+            )
+
+        OUTPUT
+            INSERTED.Id,
+            Source.FileKey
+        INTO @ImageMap
+        (
+            ContentImageId,
+            FileKey
+        );
+
+
+        /* =============================================
+           17. Update education content information
+           ============================================= */
+
+        UPDATE dbo.EducationContents
+        SET
+            TopicId = @TopicId,
+            Title = @Title,
+            ContentText = @ContentText,
+            MediaUrl = @MediaUrl,
+            MediaType = @MediaType,
+            TeacherName = @TeacherName
+        WHERE Id = @EducationContentId;
+
+
+        /* =============================================
+           18. Insert new blocks
+           ============================================= */
+
+        INSERT INTO dbo.ContentBlocks
+        (
+            EntityTypeId,
+            EntityId,
+            BlockType,
+            DisplayOrder,
+            TextContent,
+            ContentImageId,
+            MediaUrl
+        )
+        SELECT
+            3,
+            @EducationContentId,
+            B.BlockType,
+            B.DisplayOrder,
+            B.TextContent,
+            M.ContentImageId,
+            B.MediaUrl
+        FROM @Blocks B
+        LEFT JOIN @ImageMap M
+            ON
+            (
+                B.ContentImageId IS NOT NULL
+                AND M.ContentImageId = B.ContentImageId
+            )
+            OR
+            (
+                B.FileKey IS NOT NULL
+                AND M.FileKey = B.FileKey
+            );
+
+
+        /* =============================================
+           19. Find URLs no longer referenced
+           ============================================= */
+
+        INSERT INTO @RemovedImageUrls
+        (
+            ImageUrl
+        )
+        SELECT DISTINCT
+            R.ImageUrl
+        FROM @RemovedImages R
+        WHERE NOT EXISTS
+        (
+            SELECT 1
+            FROM dbo.ContentImages CI WITH (UPDLOCK, HOLDLOCK)
+            WHERE CI.ImageUrl = R.ImageUrl
+        );
+
+
+        COMMIT TRANSACTION;
+
+
+        /* =============================================
+           20. Return results
+           ============================================= */
+
+        SELECT
+            @EducationContentId AS EducationContentId;
+
+
+        SELECT
+            ImageUrl
+        FROM @RemovedImageUrls
+        ORDER BY ImageUrl;
+
+
+    END TRY
+    BEGIN CATCH
+
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+
+    END CATCH
+END;
+GO
+
 -- =============================================
 -- 3. Seed Data
 -- =============================================

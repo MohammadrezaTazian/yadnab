@@ -16,7 +16,10 @@ namespace DigitalStore.Api.Controllers
         private readonly IContentManagementService _service;
         private readonly IWebHostEnvironment _env;
 
-        public ContentManagementController(IContentManagementService service, IWebHostEnvironment env)
+        public ContentManagementController(
+            IContentManagementService service,
+            IWebHostEnvironment env
+        )
         {
             _service = service;
             _env = env;
@@ -29,9 +32,13 @@ namespace DigitalStore.Api.Controllers
             var levels = await _service.GetDifficultyLevelsAsync();
             return Ok(levels);
         }
+
         [HttpGet("search")]
-        [Authorize] 
-        public async Task<IActionResult> Search([FromQuery] int entityTypeId, [FromQuery] string? searchText)
+        [Authorize]
+        public async Task<IActionResult> Search(
+            [FromQuery] int entityTypeId,
+            [FromQuery] string? searchText
+        )
         {
             var results = await _service.SearchEntitiesAsync(entityTypeId, searchText);
             return Ok(results);
@@ -45,7 +52,7 @@ namespace DigitalStore.Api.Controllers
                 return BadRequest("No image file provided.");
 
             var result = await _service.UploadImageAsync(uploadDto, _env.WebRootPath);
-            
+
             if (result == null)
                 return StatusCode(500, "Failed to upload image.");
 
@@ -54,8 +61,7 @@ namespace DigitalStore.Api.Controllers
 
         [HttpPost("questions")]
         [Authorize(Roles = "ContentManager")]
-        public async Task<IActionResult> CreateQuestion(
-            [FromForm] ContentManagementFormDto form)
+        public async Task<IActionResult> CreateQuestion([FromForm] ContentManagementFormDto form)
         {
             try
             {
@@ -76,7 +82,8 @@ namespace DigitalStore.Api.Controllers
         [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> CreateDetailedAnswer(
             int questionId,
-            [FromForm] ContentManagementFormDto form)
+            [FromForm] ContentManagementFormDto form
+        )
         {
             if (questionId <= 0)
                 return BadRequest(new { message = "Invalid question ID." });
@@ -99,7 +106,8 @@ namespace DigitalStore.Api.Controllers
         [HttpPost("education-contents")]
         [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> CreateEducationContent(
-            [FromForm] ContentManagementFormDto form)
+            [FromForm] ContentManagementFormDto form
+        )
         {
             try
             {
@@ -115,7 +123,30 @@ namespace DigitalStore.Api.Controllers
                 return BadRequest(new { message = "Invalid JSON in Data field." });
             }
         }
+
+        [HttpPut("education-contents/{id:int}")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> UpdateEducationContent(
+            int id,
+            [FromForm] ContentManagementFormDto form
+        )
+        {
+            if (id <= 0)
+                return BadRequest(new { message = "Invalid education content ID." });
+
+            try
+            {
+                int updatedId = await _service.UpdateEducationContentAsync(id, form);
+                return Ok(new { id = updatedId });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
     }
 }
-
-

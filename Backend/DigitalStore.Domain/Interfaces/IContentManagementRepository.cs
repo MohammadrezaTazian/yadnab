@@ -8,7 +8,14 @@ namespace DigitalStore.Domain.Interfaces
     {
         Task<List<EntitySearchResult>> SearchEntitiesAsync(int entityTypeId, string? searchText);
         Task<List<DifficultyLevel>> GetDifficultyLevelsAsync();
-        Task<ContentImage?> AddContentImageAsync(int entityTypeId, int entityId, string imageUrl, string? altText, int displayOrder, int imageTypeId = 6);
+        Task<ContentImage?> AddContentImageAsync(
+            int entityTypeId,
+            int entityId,
+            string imageUrl,
+            string? altText,
+            int displayOrder,
+            int imageTypeId = 6
+        );
 
         Task<int> CreateQuestionAsync(
             int topicId,
@@ -22,7 +29,8 @@ namespace DigitalStore.Domain.Interfaces
             string? questionDesigner,
             int? questionYear,
             string imagesJson,
-            string blocksJson);
+            string blocksJson
+        );
 
         Task<int> CreateDetailedAnswerAsync(
             int questionId,
@@ -30,7 +38,8 @@ namespace DigitalStore.Domain.Interfaces
             string? answerAuthor,
             int? answerYear,
             string imagesJson,
-            string blocksJson);
+            string blocksJson
+        );
 
         Task<int> CreateEducationContentAsync(
             int topicId,
@@ -40,7 +49,18 @@ namespace DigitalStore.Domain.Interfaces
             string? mediaType,
             string? teacherName,
             string imagesJson,
-            string blocksJson);
+            string blocksJson
+        );
+        Task<EducationContentUpdateResult> UpdateEducationContentAsync(
+            int educationContentId,
+            int topicId,
+            string title,
+            string? contentText,
+            string? mediaUrl,
+            string? mediaType,
+            string? teacherName,
+            string imagesJson,
+            string blocksJson
+        );
     }
 }
-

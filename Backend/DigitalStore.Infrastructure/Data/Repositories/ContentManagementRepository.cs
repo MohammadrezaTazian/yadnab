@@ -1,5 +1,3 @@
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,6 +5,8 @@ using System.Threading.Tasks;
 using DigitalStore.Domain.Entities;
 using DigitalStore.Domain.Interfaces;
 using DigitalStore.Infrastructure.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace DigitalStore.Infrastructure.Data.Repositories
 {
@@ -21,12 +21,16 @@ namespace DigitalStore.Infrastructure.Data.Repositories
 
         public async Task<List<DifficultyLevel>> GetDifficultyLevelsAsync()
         {
-            return await _context.DifficultyLevels
-                .AsNoTracking()
+            return await _context
+                .DifficultyLevels.AsNoTracking()
                 .OrderBy(level => level.Id)
                 .ToListAsync();
         }
-        public async Task<List<EntitySearchResult>> SearchEntitiesAsync(int entityTypeId, string? searchText)
+
+        public async Task<List<EntitySearchResult>> SearchEntitiesAsync(
+            int entityTypeId,
+            string? searchText
+        )
         {
             var typeParam = new SqlParameter("@EntityTypeId", entityTypeId);
             var searchParam = new SqlParameter("@SearchText", (object?)searchText ?? DBNull.Value);
@@ -35,22 +39,23 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             // Ensure EntitySearchResult is registered in DbContext as keyless if needed or simply use raw mapping
             // EF Core requires keyless entities to be defined in OnModelCreating to use FromSqlRaw on DbSet
             // Alternatively, we can use _context.Database.SqlQuery if available in this version, or map manually.
-            // For now, I'll rely on a Set<EntitySearchResult>() matching the result. 
+            // For now, I'll rely on a Set<EntitySearchResult>() matching the result.
             // I need to add DbSet<EntitySearchResult> to AppDbContext or use Set<>()?
-            
+
             // To be safe without modifying AppDbContext too much, I will assume I can use Set<EntitySearchResult>().FromSqlRaw
             // BUT EntitySearchResult must be registered as Keyless Entity.
-            
-            // Wait, to avoid modifying AppDbContext (which might be complex/risky to parse), 
+
+            // Wait, to avoid modifying AppDbContext (which might be complex/risky to parse),
             // I can use `_context.Set<EntitySearchResult>()` IF I modify DbContext.
             // If I can't modify DbContext easily, I might use ADO.NET style for this specific query inside the repo.
             // For simplicity and robustness given previous "MainScript.sql" focus, I will use ADO.NET here to avoid EF mapping issues if I don't see AppDbContext.
-            
+
             // Let's stick to ADO.NET for the search to ensure it works without DbContext changes.
             var results = new List<EntitySearchResult>();
             var connection = _context.Database.GetDbConnection();
             bool wasOpen = connection.State == System.Data.ConnectionState.Open;
-            if (!wasOpen) await connection.OpenAsync();
+            if (!wasOpen)
+                await connection.OpenAsync();
 
             try
             {
@@ -64,25 +69,37 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                     {
                         while (await reader.ReadAsync())
                         {
-                            results.Add(new EntitySearchResult
-                            {
-                                Id = reader.GetInt32(0),
-                                Title = reader.IsDBNull(1) ? "" : reader.GetString(1),
-                                ExistingImageUrl = reader.IsDBNull(2) ? null : reader.GetString(2)
-                            });
+                            results.Add(
+                                new EntitySearchResult
+                                {
+                                    Id = reader.GetInt32(0),
+                                    Title = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                                    ExistingImageUrl = reader.IsDBNull(2)
+                                        ? null
+                                        : reader.GetString(2),
+                                }
+                            );
                         }
                     }
                 }
             }
             finally
             {
-                if (!wasOpen) await connection.CloseAsync();
+                if (!wasOpen)
+                    await connection.CloseAsync();
             }
 
             return results;
         }
 
-        public async Task<ContentImage?> AddContentImageAsync(int entityTypeId, int entityId, string imageUrl, string? altText, int displayOrder, int imageTypeId = 6)
+        public async Task<ContentImage?> AddContentImageAsync(
+            int entityTypeId,
+            int entityId,
+            string imageUrl,
+            string? altText,
+            int displayOrder,
+            int imageTypeId = 6
+        )
         {
             var typeParam = new SqlParameter("@EntityTypeId", entityTypeId);
             var idParam = new SqlParameter("@EntityId", entityId);
@@ -94,13 +111,15 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             ContentImage? newImage = null;
             var connection = _context.Database.GetDbConnection();
             bool wasOpen = connection.State == System.Data.ConnectionState.Open;
-            if (!wasOpen) await connection.OpenAsync();
+            if (!wasOpen)
+                await connection.OpenAsync();
 
             try
             {
                 using (var command = connection.CreateCommand())
                 {
-                    command.CommandText = "EXEC sp_AddContentImage @EntityTypeId, @EntityId, @ImageUrl, @AltText, @DisplayOrder, @ImageTypeId";
+                    command.CommandText =
+                        "EXEC sp_AddContentImage @EntityTypeId, @EntityId, @ImageUrl, @AltText, @DisplayOrder, @ImageTypeId";
                     command.Parameters.Add(typeParam);
                     command.Parameters.Add(idParam);
                     command.Parameters.Add(urlParam);
@@ -117,11 +136,13 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 Id = reader.GetInt32(reader.GetOrdinal("Id")),
                                 ImageUrl = reader.GetString(reader.GetOrdinal("ImageUrl")),
                                 DisplayOrder = reader.GetInt32(reader.GetOrdinal("DisplayOrder")),
-                                AltText = reader.IsDBNull(reader.GetOrdinal("AltText")) ? null : reader.GetString(reader.GetOrdinal("AltText")),
+                                AltText = reader.IsDBNull(reader.GetOrdinal("AltText"))
+                                    ? null
+                                    : reader.GetString(reader.GetOrdinal("AltText")),
                                 EntityTypeId = reader.GetInt32(reader.GetOrdinal("EntityTypeId")),
                                 EntityId = reader.GetInt32(reader.GetOrdinal("EntityId")),
                                 ImageTypeId = reader.GetInt32(reader.GetOrdinal("ImageTypeId")),
-                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
+                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
                             };
                         }
                     }
@@ -129,7 +150,8 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             }
             finally
             {
-                if (!wasOpen) await connection.CloseAsync();
+                if (!wasOpen)
+                    await connection.CloseAsync();
             }
 
             return newImage;
@@ -147,28 +169,50 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             string? questionDesigner,
             int? questionYear,
             string imagesJson,
-            string blocksJson)
+            string blocksJson
+        )
         {
             return await ExecuteCreateProcedureAsync(
                 "dbo.sp_CreateQuestionWithBlocks",
                 new SqlParameter("@TopicId", topicId),
-                new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, -1) { Value = questionText },
-                new SqlParameter("@Option1", System.Data.SqlDbType.NVarChar, -1) { Value = option1 },
-                new SqlParameter("@Option2", System.Data.SqlDbType.NVarChar, -1) { Value = option2 },
-                new SqlParameter("@Option3", System.Data.SqlDbType.NVarChar, -1) { Value = option3 },
-                new SqlParameter("@Option4", System.Data.SqlDbType.NVarChar, -1) { Value = option4 },
+                new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = questionText,
+                },
+                new SqlParameter("@Option1", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option1,
+                },
+                new SqlParameter("@Option2", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option2,
+                },
+                new SqlParameter("@Option3", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option3,
+                },
+                new SqlParameter("@Option4", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option4,
+                },
                 new SqlParameter("@CorrectOption", correctOption),
                 new SqlParameter("@DifficultyLevelId", difficultyLevelId),
                 new SqlParameter("@QuestionDesigner", System.Data.SqlDbType.NVarChar, 100)
                 {
-                    Value = (object?)questionDesigner ?? DBNull.Value
+                    Value = (object?)questionDesigner ?? DBNull.Value,
                 },
                 new SqlParameter("@QuestionYear", System.Data.SqlDbType.Int)
                 {
-                    Value = (object?)questionYear ?? DBNull.Value
+                    Value = (object?)questionYear ?? DBNull.Value,
                 },
-                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
-                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = imagesJson,
+                },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = blocksJson,
+                }
             );
         }
 
@@ -178,25 +222,32 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             string? answerAuthor,
             int? answerYear,
             string imagesJson,
-            string blocksJson)
+            string blocksJson
+        )
         {
             return await ExecuteCreateProcedureAsync(
                 "dbo.sp_CreateDetailedAnswerWithBlocks",
                 new SqlParameter("@QuestionId", questionId),
                 new SqlParameter("@AnswerText", System.Data.SqlDbType.NVarChar, -1)
                 {
-                    Value = (object?)answerText ?? DBNull.Value
+                    Value = (object?)answerText ?? DBNull.Value,
                 },
                 new SqlParameter("@AnswerAuthor", System.Data.SqlDbType.NVarChar, 100)
                 {
-                    Value = (object?)answerAuthor ?? DBNull.Value
+                    Value = (object?)answerAuthor ?? DBNull.Value,
                 },
                 new SqlParameter("@AnswerYear", System.Data.SqlDbType.Int)
                 {
-                    Value = (object?)answerYear ?? DBNull.Value
+                    Value = (object?)answerYear ?? DBNull.Value,
                 },
-                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
-                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = imagesJson,
+                },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = blocksJson,
+                }
             );
         }
 
@@ -208,7 +259,8 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             string? mediaType,
             string? teacherName,
             string imagesJson,
-            string blocksJson)
+            string blocksJson
+        )
         {
             return await ExecuteCreateProcedureAsync(
                 "dbo.sp_CreateEducationContentWithBlocks",
@@ -216,28 +268,152 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 new SqlParameter("@Title", System.Data.SqlDbType.NVarChar, 200) { Value = title },
                 new SqlParameter("@ContentText", System.Data.SqlDbType.NVarChar, -1)
                 {
-                    Value = (object?)contentText ?? DBNull.Value
+                    Value = (object?)contentText ?? DBNull.Value,
                 },
                 new SqlParameter("@MediaUrl", System.Data.SqlDbType.NVarChar, -1)
                 {
-                    Value = (object?)mediaUrl ?? DBNull.Value
+                    Value = (object?)mediaUrl ?? DBNull.Value,
                 },
                 new SqlParameter("@MediaType", System.Data.SqlDbType.NVarChar, 50)
                 {
-                    Value = (object?)mediaType ?? DBNull.Value
+                    Value = (object?)mediaType ?? DBNull.Value,
                 },
                 new SqlParameter("@TeacherName", System.Data.SqlDbType.NVarChar, 100)
                 {
-                    Value = (object?)teacherName ?? DBNull.Value
+                    Value = (object?)teacherName ?? DBNull.Value,
                 },
-                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1) { Value = imagesJson },
-                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1) { Value = blocksJson }
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = imagesJson,
+                },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = blocksJson,
+                }
             );
+        }
+
+        public async Task<EducationContentUpdateResult> UpdateEducationContentAsync(
+            int educationContentId,
+            int topicId,
+            string title,
+            string? contentText,
+            string? mediaUrl,
+            string? mediaType,
+            string? teacherName,
+            string imagesJson,
+            string blocksJson
+        )
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+                await connection.OpenAsync();
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = "dbo.sp_UpdateEducationContentWithBlocks";
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.Add(
+                    new SqlParameter("@EducationContentId", System.Data.SqlDbType.Int)
+                    {
+                        Value = educationContentId,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TopicId", System.Data.SqlDbType.Int) { Value = topicId }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@Title", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = title,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@ContentText", System.Data.SqlDbType.NVarChar, -1)
+                    {
+                        Value = (object?)contentText ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@MediaUrl", System.Data.SqlDbType.NVarChar, -1)
+                    {
+                        Value = (object?)mediaUrl ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@MediaType", System.Data.SqlDbType.NVarChar, 50)
+                    {
+                        Value = (object?)mediaType ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TeacherName", System.Data.SqlDbType.NVarChar, 100)
+                    {
+                        Value = (object?)teacherName ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                    {
+                        Value = imagesJson,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                    {
+                        Value = blocksJson,
+                    }
+                );
+
+                using var reader = await command.ExecuteReaderAsync();
+
+                if (!await reader.ReadAsync() || reader.IsDBNull(0))
+                {
+                    throw new InvalidOperationException(
+                        "Stored procedure 'sp_UpdateEducationContentWithBlocks' did not return the updated content ID."
+                    );
+                }
+
+                var result = new EducationContentUpdateResult
+                {
+                    EducationContentId = reader.GetInt32(0),
+                };
+
+                if (await reader.NextResultAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        if (!reader.IsDBNull(0))
+                            result.RemovedImageUrls.Add(reader.GetString(0));
+                    }
+                }
+
+                return result;
+            }
+            finally
+            {
+                if (!wasOpen)
+                    await connection.CloseAsync();
+            }
         }
 
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
-            params SqlParameter[] parameters)
+            params SqlParameter[] parameters
+        )
         {
             var connection = _context.Database.GetDbConnection();
             bool wasOpen = connection.State == System.Data.ConnectionState.Open;
@@ -258,7 +434,8 @@ namespace DigitalStore.Infrastructure.Data.Repositories
 
                 if (result == null || result == DBNull.Value)
                     throw new InvalidOperationException(
-                        $"Stored procedure '{procedureName}' did not return a record ID.");
+                        $"Stored procedure '{procedureName}' did not return a record ID."
+                    );
 
                 return Convert.ToInt32(result);
             }
