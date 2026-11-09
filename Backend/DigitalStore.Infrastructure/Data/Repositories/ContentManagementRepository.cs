@@ -410,6 +410,111 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             }
         }
 
+        public async Task<ContentEntityUpdateResult> UpdateQuestionAsync(
+            int questionId,
+            int topicId,
+            string questionText,
+            string option1,
+            string option2,
+            string option3,
+            string option4,
+            int correctOption,
+            int difficultyLevelId,
+            string? questionDesigner,
+            int? questionYear,
+            string imagesJson,
+            string blocksJson
+        )
+        {
+            return await ExecuteContentEntityUpdateProcedureAsync(
+                "dbo.sp_UpdateQuestionWithBlocks",
+                new SqlParameter("@QuestionId", System.Data.SqlDbType.Int) { Value = questionId },
+                new SqlParameter("@TopicId", System.Data.SqlDbType.Int) { Value = topicId },
+                new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = questionText,
+                },
+                new SqlParameter("@Option1", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option1,
+                },
+                new SqlParameter("@Option2", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option2,
+                },
+                new SqlParameter("@Option3", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option3,
+                },
+                new SqlParameter("@Option4", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = option4,
+                },
+                new SqlParameter("@CorrectOption", System.Data.SqlDbType.Int)
+                {
+                    Value = correctOption,
+                },
+                new SqlParameter("@DifficultyLevelId", System.Data.SqlDbType.Int)
+                {
+                    Value = difficultyLevelId,
+                },
+                new SqlParameter("@QuestionDesigner", System.Data.SqlDbType.NVarChar, 100)
+                {
+                    Value = (object?)questionDesigner ?? DBNull.Value,
+                },
+                new SqlParameter("@QuestionYear", System.Data.SqlDbType.Int)
+                {
+                    Value = (object?)questionYear ?? DBNull.Value,
+                },
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = imagesJson,
+                },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = blocksJson,
+                }
+            );
+        }
+
+        public async Task<ContentEntityUpdateResult> UpdateDetailedAnswerAsync(
+            int detailedAnswerId,
+            string? answerText,
+            string? answerAuthor,
+            int? answerYear,
+            string imagesJson,
+            string blocksJson
+        )
+        {
+            return await ExecuteContentEntityUpdateProcedureAsync(
+                "dbo.sp_UpdateDetailedAnswerWithBlocks",
+                new SqlParameter("@DetailedAnswerId", System.Data.SqlDbType.Int)
+                {
+                    Value = detailedAnswerId,
+                },
+                new SqlParameter("@AnswerText", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = (object?)answerText ?? DBNull.Value,
+                },
+                new SqlParameter("@AnswerAuthor", System.Data.SqlDbType.NVarChar, 100)
+                {
+                    Value = (object?)answerAuthor ?? DBNull.Value,
+                },
+                new SqlParameter("@AnswerYear", System.Data.SqlDbType.Int)
+                {
+                    Value = (object?)answerYear ?? DBNull.Value,
+                },
+                new SqlParameter("@ImagesJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = imagesJson,
+                },
+                new SqlParameter("@BlocksJson", System.Data.SqlDbType.NVarChar, -1)
+                {
+                    Value = blocksJson,
+                }
+            );
+        }
+
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
             params SqlParameter[] parameters
@@ -438,6 +543,54 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                     );
 
                 return Convert.ToInt32(result);
+            }
+            finally
+            {
+                if (!wasOpen)
+                    await connection.CloseAsync();
+            }
+        }
+
+        private async Task<ContentEntityUpdateResult> ExecuteContentEntityUpdateProcedureAsync(
+            string procedureName,
+            params SqlParameter[] parameters
+        )
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+                await connection.OpenAsync();
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = procedureName;
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+                command.Parameters.AddRange(parameters);
+
+                using var reader = await command.ExecuteReaderAsync();
+
+                if (!await reader.ReadAsync() || reader.IsDBNull(0))
+                {
+                    throw new InvalidOperationException(
+                        $"Stored procedure '{procedureName}' did not return the updated entity ID."
+                    );
+                }
+
+                var result = new ContentEntityUpdateResult { EntityId = reader.GetInt32(0) };
+
+                if (await reader.NextResultAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        if (!reader.IsDBNull(0))
+                            result.RemovedImageUrls.Add(reader.GetString(0));
+                    }
+                }
+
+                return result;
             }
             finally
             {

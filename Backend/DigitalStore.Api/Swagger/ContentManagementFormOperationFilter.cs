@@ -23,13 +23,17 @@ namespace DigitalStore.Api.Swagger
                 && path != null
                 && postPaths.Contains(path);
 
+            var putPaths = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                "api/ContentManagement/education-contents/{id}",
+                "api/ContentManagement/questions/{questionId}",
+                "api/ContentManagement/detailed-answers/{detailedAnswerId}",
+            };
+
             bool isSupportedUpdate =
                 string.Equals(method, "PUT", System.StringComparison.OrdinalIgnoreCase)
-                && string.Equals(
-                    path,
-                    "api/ContentManagement/education-contents/{id}",
-                    System.StringComparison.OrdinalIgnoreCase
-                );
+                && path != null
+                && putPaths.Contains(path);
 
             if (!isSupportedPost && !isSupportedUpdate)
                 return;

@@ -18,9 +18,14 @@ namespace DigitalStore.Application.Interfaces
         Task<int> CreateDetailedAnswerAsync(int questionId, ContentManagementFormDto form);
 
         Task<int> CreateEducationContentAsync(ContentManagementFormDto form);
+
         Task<int> UpdateEducationContentAsync(
             int educationContentId,
             ContentManagementFormDto form
         );
+
+        Task<int> UpdateQuestionAsync(int questionId, ContentManagementFormDto form);
+
+        Task<int> UpdateDetailedAnswerAsync(int detailedAnswerId, ContentManagementFormDto form);
     }
 }

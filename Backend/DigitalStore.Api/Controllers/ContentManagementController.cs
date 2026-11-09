@@ -148,5 +148,55 @@ namespace DigitalStore.Api.Controllers
                 return BadRequest(new { message = "Invalid JSON in Data field." });
             }
         }
+
+        [HttpPut("questions/{questionId:int}")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> UpdateQuestion(
+            int questionId,
+            [FromForm] ContentManagementFormDto form
+        )
+        {
+            if (questionId <= 0)
+                return BadRequest(new { message = "Invalid question ID." });
+
+            try
+            {
+                int updatedId = await _service.UpdateQuestionAsync(questionId, form);
+                return Ok(new { id = updatedId });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
+
+        [HttpPut("detailed-answers/{detailedAnswerId:int}")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> UpdateDetailedAnswer(
+            int detailedAnswerId,
+            [FromForm] ContentManagementFormDto form
+        )
+        {
+            if (detailedAnswerId <= 0)
+                return BadRequest(new { message = "Invalid detailed answer ID." });
+
+            try
+            {
+                int updatedId = await _service.UpdateDetailedAnswerAsync(detailedAnswerId, form);
+                return Ok(new { id = updatedId });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
     }
 }

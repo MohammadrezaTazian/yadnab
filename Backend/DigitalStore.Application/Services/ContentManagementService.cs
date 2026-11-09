@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
 using DigitalStore.Application.Interfaces;
+using DigitalStore.Domain.Entities;
 using DigitalStore.Domain.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -22,6 +23,26 @@ namespace DigitalStore.Application.Services
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             PropertyNameCaseInsensitive = true,
         };
+
+        private static T DeserializeUpdateData<T>(ContentManagementFormDto form)
+            where T : class
+        {
+            if (form == null)
+                throw new ArgumentNullException(nameof(form));
+
+            if (string.IsNullOrWhiteSpace(form.Data))
+                throw new ArgumentException("Form data is required.");
+
+            try
+            {
+                return JsonSerializer.Deserialize<T>(form.Data, JsonOptions)
+                    ?? throw new ArgumentException("Form data could not be parsed.");
+            }
+            catch (JsonException ex)
+            {
+                throw new ArgumentException("Form data contains invalid JSON.", ex);
+            }
+        }
 
         public ContentManagementService(
             IContentManagementRepository repository,
@@ -427,6 +448,102 @@ namespace DigitalStore.Application.Services
             return result.EducationContentId;
         }
 
+        public async Task<int> UpdateQuestionAsync(int questionId, ContentManagementFormDto form)
+        {
+            if (questionId <= 0)
+                throw new ArgumentException("Invalid question ID.");
+
+            var data = DeserializeUpdateData<UpdateQuestionDto>(form);
+
+            if (data.TopicId <= 0)
+                throw new ArgumentException("Invalid topic ID.");
+
+            if (string.IsNullOrWhiteSpace(data.QuestionText))
+                throw new ArgumentException("Question text is required.");
+
+            if (
+                string.IsNullOrWhiteSpace(data.Option1)
+                || string.IsNullOrWhiteSpace(data.Option2)
+                || string.IsNullOrWhiteSpace(data.Option3)
+                || string.IsNullOrWhiteSpace(data.Option4)
+            )
+            {
+                throw new ArgumentException("All four options are required.");
+            }
+
+            if (data.CorrectOption < 1 || data.CorrectOption > 4)
+                throw new ArgumentException("Correct option must be between 1 and 4.");
+
+            if (data.DifficultyLevelId <= 0)
+                throw new ArgumentException("Invalid difficulty level ID.");
+
+            if (data.QuestionDesigner?.Length > 100)
+                throw new ArgumentException("Question designer cannot exceed 100 characters.");
+
+            return await UpdateContentEntityAsync(
+                form,
+                data.Images,
+                data.Blocks,
+                "questions",
+                (imagesJson, blocksJson) =>
+                    _repository.UpdateQuestionAsync(
+                        questionId,
+                        data.TopicId,
+                        data.QuestionText,
+                        data.Option1,
+                        data.Option2,
+                        data.Option3,
+                        data.Option4,
+                        data.CorrectOption,
+                        data.DifficultyLevelId,
+                        data.QuestionDesigner,
+                        data.QuestionYear,
+                        imagesJson,
+                        blocksJson
+                    )
+            );
+        }
+
+        public async Task<int> UpdateDetailedAnswerAsync(
+            int detailedAnswerId,
+            ContentManagementFormDto form
+        )
+        {
+            if (detailedAnswerId <= 0)
+                throw new ArgumentException("Invalid detailed answer ID.");
+
+            var data = DeserializeUpdateData<UpdateDetailedAnswerDto>(form);
+
+            if (data.AnswerAuthor?.Length > 100)
+                throw new ArgumentException("Answer author cannot exceed 100 characters.");
+
+            if (
+                string.IsNullOrWhiteSpace(data.AnswerText)
+                && (data.Blocks == null || data.Blocks.Count == 0)
+            )
+            {
+                throw new ArgumentException(
+                    "Detailed answer must contain text or at least one content block."
+                );
+            }
+
+            return await UpdateContentEntityAsync(
+                form,
+                data.Images,
+                data.Blocks,
+                "answers",
+                (imagesJson, blocksJson) =>
+                    _repository.UpdateDetailedAnswerAsync(
+                        detailedAnswerId,
+                        data.AnswerText,
+                        data.AnswerAuthor,
+                        data.AnswerYear,
+                        imagesJson,
+                        blocksJson
+                    )
+            );
+        }
+
         private async Task<int> CreateContentAsync<T>(
             ContentManagementFormDto form,
             string subFolder,
@@ -622,6 +739,177 @@ namespace DigitalStore.Application.Services
                         throw new ArgumentException($"Unsupported block type: {block.BlockType}");
                 }
             }
+        }
+
+        private async Task<int> UpdateContentEntityAsync(
+            ContentManagementFormDto form,
+            List<UpdateContentImageInputDto>? imagesInput,
+            List<UpdateContentBlockInputDto>? blocksInput,
+            string subFolder,
+            Func<string, string, Task<ContentEntityUpdateResult>> updateAction
+        )
+        {
+            var images = imagesInput ?? new List<UpdateContentImageInputDto>();
+            var blocks = blocksInput ?? new List<UpdateContentBlockInputDto>();
+
+            var files = form.Files ?? new List<Microsoft.AspNetCore.Http.IFormFile>();
+
+            var fileKeys = form.FileKeys ?? new List<string>();
+
+            if (files.Count != fileKeys.Count)
+                throw new ArgumentException(
+                    "The number of uploaded files must match the number of file keys."
+                );
+
+            if (fileKeys.Any(key => string.IsNullOrWhiteSpace(key)))
+                throw new ArgumentException("File keys cannot be empty.");
+
+            if (fileKeys.Distinct(StringComparer.Ordinal).Count() != fileKeys.Count)
+                throw new ArgumentException("Duplicate file keys are not allowed.");
+
+            if (images.Any(image => image == null))
+                throw new ArgumentException("Images cannot contain null entries.");
+
+            if (fileKeys.Any(key => key.Length > 100))
+                throw new ArgumentException("File keys cannot exceed 100 characters.");
+
+            if (
+                images.Any(image =>
+                    image.DisplayOrder < 0 || image.ImageTypeId < 1 || image.ImageTypeId > 6
+                )
+            )
+            {
+                throw new ArgumentException("Invalid image display order or image type.");
+            }
+
+            if (images.Any(image => image.AltText?.Length > 200))
+                throw new ArgumentException("Alt text cannot exceed 200 characters.");
+
+            var existingImageIds = images
+                .Where(image => image.ContentImageId.HasValue)
+                .Select(image => image.ContentImageId!.Value)
+                .ToHashSet();
+
+            if (existingImageIds.Any(id => id <= 0))
+                throw new ArgumentException("Invalid existing content image ID.");
+
+            if (existingImageIds.Count != images.Count(image => image.ContentImageId.HasValue))
+            {
+                throw new ArgumentException("Duplicate content image IDs are not allowed.");
+            }
+
+            if (
+                images.Any(image =>
+                    image.ContentImageId.HasValue && !string.IsNullOrWhiteSpace(image.FileKey)
+                )
+            )
+            {
+                throw new ArgumentException("Existing images cannot have a file key.");
+            }
+
+            if (
+                images.Any(image =>
+                    !image.ContentImageId.HasValue && string.IsNullOrWhiteSpace(image.FileKey)
+                )
+            )
+            {
+                throw new ArgumentException("Every new image must have a valid file key.");
+            }
+
+            var newImageKeys = images
+                .Where(image => !image.ContentImageId.HasValue)
+                .Select(image => image.FileKey!)
+                .ToHashSet(StringComparer.Ordinal);
+
+            if (newImageKeys.Count != images.Count(image => !image.ContentImageId.HasValue))
+            {
+                throw new ArgumentException("Duplicate image file keys are not allowed.");
+            }
+
+            var uploadedKeys = new HashSet<string>(fileKeys, StringComparer.Ordinal);
+
+            if (!uploadedKeys.SetEquals(newImageKeys))
+            {
+                throw new ArgumentException(
+                    "Every uploaded file must have exactly one matching new image entry."
+                );
+            }
+
+            ValidateUpdateBlocks(blocks, existingImageIds, newImageKeys);
+
+            var savedFiles = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            string imagesJson;
+            string blocksJson;
+
+            try
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    var fileKey = fileKeys[i];
+
+                    if (file == null || file.Length == 0)
+                        throw new ArgumentException($"Uploaded file '{fileKey}' is empty.");
+
+                    if (!_fileStorageService.IsValidImageFile(file))
+                        throw new ArgumentException(
+                            $"Uploaded file '{fileKey}' is not a valid image."
+                        );
+
+                    string relativeUrl = await _fileStorageService.SaveFileAsync(file, subFolder);
+
+                    if (string.IsNullOrWhiteSpace(relativeUrl))
+                        throw new ArgumentException($"Saved image URL for '{fileKey}' is empty.");
+
+                    savedFiles.Add(fileKey, relativeUrl);
+
+                    if (relativeUrl.Length > 500)
+                        throw new ArgumentException("Image URL cannot exceed 500 characters.");
+                }
+
+                imagesJson = JsonSerializer.Serialize(
+                    images.Select(image => new
+                    {
+                        contentImageId = image.ContentImageId,
+                        fileKey = string.IsNullOrWhiteSpace(image.FileKey) ? null : image.FileKey,
+                        imageUrl = image.ContentImageId.HasValue
+                            ? null
+                            : savedFiles[image.FileKey!],
+                        altText = image.AltText,
+                        displayOrder = image.DisplayOrder,
+                        imageTypeId = image.ImageTypeId,
+                    }),
+                    JsonOptions
+                );
+
+                blocksJson = JsonSerializer.Serialize(
+                    blocks.Select(block => new
+                    {
+                        blockType = block.BlockType.Trim().ToLowerInvariant(),
+                        displayOrder = block.DisplayOrder,
+                        textContent = block.TextContent,
+                        contentImageId = block.ContentImageId,
+                        fileKey = string.IsNullOrWhiteSpace(block.FileKey) ? null : block.FileKey,
+                        mediaUrl = block.MediaUrl,
+                    }),
+                    JsonOptions
+                );
+            }
+            catch
+            {
+                await CleanupFilesAsync(savedFiles.Values);
+                throw;
+            }
+
+            // Do not delete uploaded files if the database operation fails.
+            // The transaction outcome may be uncertain.
+            var result = await updateAction(imagesJson, blocksJson);
+
+            // Delete old physical files only after successful database update.
+            await CleanupFilesAsync(result.RemovedImageUrls);
+
+            return result.EntityId;
         }
 
         private static void ValidateUpdateBlocks(

@@ -62,5 +62,29 @@ namespace DigitalStore.Domain.Interfaces
             string imagesJson,
             string blocksJson
         );
+        Task<ContentEntityUpdateResult> UpdateQuestionAsync(
+            int questionId,
+            int topicId,
+            string questionText,
+            string option1,
+            string option2,
+            string option3,
+            string option4,
+            int correctOption,
+            int difficultyLevelId,
+            string? questionDesigner,
+            int? questionYear,
+            string imagesJson,
+            string blocksJson
+        );
+
+        Task<ContentEntityUpdateResult> UpdateDetailedAnswerAsync(
+            int detailedAnswerId,
+            string? answerText,
+            string? answerAuthor,
+            int? answerYear,
+            string imagesJson,
+            string blocksJson
+        );
     }
 }
