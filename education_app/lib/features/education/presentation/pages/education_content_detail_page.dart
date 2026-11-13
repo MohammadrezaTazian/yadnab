@@ -14,6 +14,7 @@ import 'package:education_app/core/utils/url_helper.dart';
 import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
 import '../widgets/education_content_viewer.dart';
+import 'package:education_app/core/routes/app_routes.dart';
 
 class EducationContentDetailPage extends StatefulWidget {
   final EducationContent? content;
@@ -57,14 +58,36 @@ class _EducationContentDetailPageState
     context.go(uri.toString());
   }
 
+  void _editContent(EducationContent content) {
+    if (widget.packageId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('اطلاعات بسته آموزشی برای ویرایش مشخص نیست.'),
+        ),
+      );
+      return;
+    }
+
+    context.push(
+      AppRoutes.createEducationContent,
+      extra: {
+        'content': content,
+        'packageId': widget.packageId,
+        'topicTitle': widget.topicTitle,
+        'packageTitle': widget.packageTitle,
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    debugPrint('DETAIL PAGE initState | contentId=${widget.contentId}');
 
     if (widget.content == null && widget.contentId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-
+        debugPrint('DETAIL PAGE dispatching GetEducationContentByIdEvent');
         context.read<EducationContentBloc>().add(
           GetEducationContentByIdEvent(widget.contentId!),
         );
@@ -72,7 +95,7 @@ class _EducationContentDetailPageState
     }
   }
 
-  void _toggleComments() {
+ void _toggleComments() {
     setState(() {
       _showComments = !_showComments;
     });
@@ -153,6 +176,13 @@ class _EducationContentDetailPageState
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              actions: [
+                IconButton(
+                  tooltip: 'ویرایش محتوا',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editContent(currentContent!),
+                ),
+              ],
             ),
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),

@@ -3,6 +3,8 @@ class ContentBlockInputModel {
   final int displayOrder;
   final String? textContent;
   final String? fileKey;
+  final int? contentImageId;
+  final String? imageUrl;
   final String? mediaUrl;
 
   const ContentBlockInputModel({
@@ -10,6 +12,8 @@ class ContentBlockInputModel {
     required this.displayOrder,
     this.textContent,
     this.fileKey,
+    this.contentImageId,
+    this.imageUrl,
     this.mediaUrl,
   });
 
@@ -18,6 +22,7 @@ class ContentBlockInputModel {
     'displayOrder': displayOrder,
     'textContent': textContent,
     'fileKey': fileKey,
+    'contentImageId': contentImageId,
     'mediaUrl': mediaUrl,
   };
 }

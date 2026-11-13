@@ -32,6 +32,10 @@ class ContentManagementState extends Equatable {
   final List<ContentFileUpload> files;
 
   final int? createdContentId;
+  final int? editingContentId;
+  final int? updatedContentId;
+
+  bool get isEditMode => editingContentId != null;
   final String? errorMessage;
   final String? successMessage;
 
@@ -47,6 +51,8 @@ class ContentManagementState extends Equatable {
     this.images = const [],
     this.files = const [],
     this.createdContentId,
+    this.editingContentId,
+    this.updatedContentId,
     this.errorMessage,
     this.successMessage,
   });
@@ -63,6 +69,10 @@ class ContentManagementState extends Equatable {
     List<ContentImageInputModel>? images,
     List<ContentFileUpload>? files,
     int? createdContentId,
+    int? editingContentId,
+    int? updatedContentId,
+    bool clearEditingContentId = false,
+    bool clearUpdatedContentId = false,
     String? errorMessage,
     String? successMessage,
     bool clearSelectedPackage = false,
@@ -90,6 +100,12 @@ class ContentManagementState extends Equatable {
       createdContentId: clearCreatedContentId
           ? null
           : createdContentId ?? this.createdContentId,
+      editingContentId: clearEditingContentId
+          ? null
+          : editingContentId ?? this.editingContentId,
+      updatedContentId: clearUpdatedContentId
+          ? null
+          : updatedContentId ?? this.updatedContentId,
       errorMessage: errorMessage,
       successMessage: successMessage,
     );
@@ -108,6 +124,8 @@ class ContentManagementState extends Equatable {
     images,
     files,
     createdContentId,
+    editingContentId,
+    updatedContentId,
     errorMessage,
     successMessage,
   ];

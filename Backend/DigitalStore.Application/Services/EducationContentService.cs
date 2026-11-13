@@ -57,6 +57,9 @@ namespace DigitalStore.Application.Services
                         ImageUrl = i.ImageUrl,
                         DisplayOrder = i.DisplayOrder,
                         AltText = i.AltText,
+                        EntityTypeId = i.EntityTypeId,
+                        EntityId = i.EntityId,
+                        ImageTypeId = i.ImageTypeId,
                     })
                     .ToList(),
                 Blocks = entity

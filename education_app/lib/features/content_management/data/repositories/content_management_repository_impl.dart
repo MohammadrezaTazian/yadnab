@@ -28,6 +28,24 @@ abstract class ContentManagementRepository {
     Map<String, dynamic> data,
     List<ContentFileUpload> files,
   );
+
+  Future<Either<Failure, Unit>> updateQuestion(
+    int questionId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
+
+  Future<Either<Failure, Unit>> updateDetailedAnswer(
+    int detailedAnswerId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
+
+  Future<Either<Failure, Unit>> updateEducationContent(
+    int educationContentId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
 }
 
 class ContentManagementRepositoryImpl implements ContentManagementRepository {
@@ -91,6 +109,48 @@ class ContentManagementRepositoryImpl implements ContentManagementRepository {
   ) async {
     try {
       return Right(await dataSource.createEducationContent(data, files));
+    } catch (e) {
+      return Left(e is Failure ? e : ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateQuestion(
+    int questionId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) async {
+    try {
+      await dataSource.updateQuestion(questionId, data, files);
+      return Right(unit);
+    } catch (e) {
+      return Left(e is Failure ? e : ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateDetailedAnswer(
+    int detailedAnswerId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) async {
+    try {
+      await dataSource.updateDetailedAnswer(detailedAnswerId, data, files);
+      return Right(unit);
+    } catch (e) {
+      return Left(e is Failure ? e : ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateEducationContent(
+    int educationContentId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) async {
+    try {
+      await dataSource.updateEducationContent(educationContentId, data, files);
+      return Right(unit);
     } catch (e) {
       return Left(e is Failure ? e : ServerFailure(e.toString()));
     }

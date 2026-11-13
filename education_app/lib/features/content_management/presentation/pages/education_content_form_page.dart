@@ -1,4 +1,3 @@
-
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:flutter/material.dart';
@@ -11,21 +10,66 @@ import 'package:education_app/features/content_management/presentation/bloc/cont
 import 'package:education_app/features/content_management/presentation/bloc/content_management_state.dart';
 import 'package:education_app/features/content_management/presentation/widgets/content_block_editor.dart';
 import 'package:education_app/features/content_management/presentation/widgets/topic_selector.dart';
+import 'package:education_app/features/education/domain/entities/education_content.dart';
 
 class EducationContentFormPage extends StatefulWidget {
-  const EducationContentFormPage({super.key});
+  final EducationContent? initialContent;
+  final int? packageId;
+  final String? topicTitle;
+  final String? packageTitle;
+
+  const EducationContentFormPage({
+    super.key,
+    this.initialContent,
+    this.packageId,
+    this.topicTitle,
+    this.packageTitle,
+  });
 
   @override
   State<EducationContentFormPage> createState() =>
       _EducationContentFormPageState();
 }
 
-class _EducationContentFormPageState
-    extends State<EducationContentFormPage> {
+class _EducationContentFormPageState extends State<EducationContentFormPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _titleController = TextEditingController();
   final _teacherController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    final content = widget.initialContent;
+
+    if (content == null) {
+      return;
+    }
+
+    // مقداردهی اولیه اطلاعات درس
+    _titleController.text = content.title;
+    _teacherController.text = content.teacherName ?? '';
+
+    // مقداردهی اولیه بلوک‌ها و تصاویر از طریق BLoC
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final packageId = widget.packageId;
+
+      if (packageId == null) {
+        _showMessage('اطلاعات بسته آموزشی برای ویرایش مشخص نیست.');
+        return;
+      }
+
+      context.read<ContentManagementBloc>().add(
+        InitializeEducationContentEditEvent(
+          content: content,
+          packageId: packageId,
+        ),
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -60,6 +104,13 @@ class _EducationContentFormPageState
   }
 
   bool _hasInvalidBlock(ContentManagementState state) {
+    final imageBlocks = state.blocks
+        .where((block) => block.blockType == 'image')
+        .toList();
+
+    final newImageFileKeys = <String>{};
+    final existingImageIds = <int>{};
+
     for (final block in state.blocks) {
       if (block.blockType == 'text' || block.blockType == 'latex') {
         if (!(block.textContent?.trim().isNotEmpty ?? false)) {
@@ -71,11 +122,34 @@ class _EducationContentFormPageState
         }
       } else if (block.blockType == 'image') {
         final fileKey = block.fileKey;
+        final contentImageId = block.contentImageId;
 
-        if (fileKey == null ||
-            fileKey.trim().isEmpty ||
-            !state.images.any((image) => image.fileKey == fileKey) ||
-            !state.files.any((file) => file.fileKey == fileKey)) {
+        if (fileKey != null && fileKey.trim().isNotEmpty) {
+          if (!newImageFileKeys.add(fileKey)) {
+            return true;
+          }
+
+          final hasMetadata = state.images.any(
+            (image) => image.fileKey == fileKey,
+          );
+          final hasFile = state.files.any((file) => file.fileKey == fileKey);
+
+          if (!hasMetadata || !hasFile) {
+            return true;
+          }
+        } else if (contentImageId != null) {
+          if (!existingImageIds.add(contentImageId)) {
+            return true;
+          }
+
+          final hasMetadata = state.images.any(
+            (image) => image.contentImageId == contentImageId,
+          );
+
+          if (!hasMetadata) {
+            return true;
+          }
+        } else {
           return true;
         }
       } else {
@@ -83,29 +157,25 @@ class _EducationContentFormPageState
       }
     }
 
-    final imageBlockKeys = state.blocks
-        .where((block) => block.blockType == 'image')
-        .map((block) => block.fileKey)
+    final metadataFileKeys = state.images
+        .map((image) => image.fileKey)
         .whereType<String>()
         .toSet();
 
-    final imageMetadataKeys = state.images
-        .map((image) => image.fileKey)
+    final metadataImageIds = state.images
+        .map((image) => image.contentImageId)
+        .whereType<int>()
         .toSet();
 
-    final uploadedFileKeys = state.files
-        .map((file) => file.fileKey)
-        .toSet();
+    final uploadedFileKeys = state.files.map((file) => file.fileKey).toSet();
 
-    final imageBlockCount = state.blocks
-        .where((block) => block.blockType == 'image')
-        .length;
-
-    return imageBlockKeys.length != imageBlockCount ||
-        imageBlockKeys.length != state.images.length ||
-        imageBlockKeys.length != state.files.length ||
-        !imageBlockKeys.containsAll(imageMetadataKeys) ||
-        !imageBlockKeys.containsAll(uploadedFileKeys);
+    return state.images.length != imageBlocks.length ||
+        state.files.length != newImageFileKeys.length ||
+        metadataFileKeys.length != newImageFileKeys.length ||
+        metadataImageIds.length != existingImageIds.length ||
+        !metadataFileKeys.containsAll(newImageFileKeys) ||
+        !metadataImageIds.containsAll(existingImageIds) ||
+        !uploadedFileKeys.containsAll(newImageFileKeys);
   }
 
   void _submit(ContentManagementState state) {
@@ -143,12 +213,26 @@ class _EducationContentFormPageState
       blocks: state.blocks,
     );
 
-    context.read<ContentManagementBloc>().add(
-      SubmitEducationContentEvent(
-        model: model,
-        files: state.files,
-      ),
-    );
+    final bloc = context.read<ContentManagementBloc>();
+
+    if (state.isEditMode) {
+      final contentId = state.editingContentId;
+
+      if (contentId == null) {
+        _showMessage('شناسه محتوای آموزشی برای ویرایش مشخص نیست.');
+        return;
+      }
+
+      bloc.add(
+        UpdateEducationContentEvent(
+          educationContentId: contentId,
+          model: model,
+          files: state.files,
+        ),
+      );
+    } else {
+      bloc.add(SubmitEducationContentEvent(model: model, files: state.files));
+    }
   }
 
   void _clearForm() {
@@ -168,6 +252,35 @@ class _EducationContentFormPageState
     return BlocConsumer<ContentManagementBloc, ContentManagementState>(
       listener: (context, state) {
         if (state.status == ContentManagementStatus.success) {
+          if (state.updatedContentId != null) {
+            final content = widget.initialContent;
+
+            if (content == null) {
+              _showMessage('اطلاعات محتوای آموزشی برای بازگشت مشخص نیست.');
+              return;
+            }
+
+            final queryParameters = <String, String>{
+              'contentId': state.updatedContentId.toString(),
+              'topicId': content.topicId.toString(),
+            };
+
+            context.go(
+              Uri(
+                path: AppRoutes.educationContentDetail,
+                queryParameters: queryParameters,
+              ).toString(),
+              extra: {
+                'packageId': widget.packageId,
+                'topicTitle': widget.topicTitle,
+                'packageTitle': widget.packageTitle,
+                'refreshKey': UniqueKey(),
+              },
+            );
+
+            return;
+          }
+
           final id = state.createdContentId;
 
           _showMessage(
@@ -185,18 +298,20 @@ class _EducationContentFormPageState
 
         if (state.status == ContentManagementStatus.error) {
           _showMessage(
-            state.errorMessage ?? 'خطا در ثبت محتوای آموزشی.',
+            state.errorMessage ?? 'خطا در ثبت یا ویرایش محتوای آموزشی.',
           );
         }
       },
       builder: (context, state) {
-        final isSubmitting =
-            state.status == ContentManagementStatus.submitting;
+        final isSubmitting = state.status == ContentManagementStatus.submitting;
+        final isEditMode = state.isEditMode;
 
         return Scaffold(
           appBar: AppBar(
             centerTitle: true,
-            title: const Text('ثبت محتوای آموزشی'),
+            title: Text(
+              isEditMode ? 'ویرایش محتوای آموزشی' : 'ثبت محتوای آموزشی',
+            ),
             leading: BackButton(
               onPressed: () {
                 if (context.canPop()) {
@@ -225,10 +340,7 @@ class _EducationContentFormPageState
 
                     const SizedBox(height: 28),
 
-                    _buildSectionTitle(
-                      '۲. اطلاعات درس',
-                      Icons.info_outline,
-                    ),
+                    _buildSectionTitle('۲. اطلاعات درس', Icons.info_outline),
                     const SizedBox(height: 12),
 
                     TextFormField(
@@ -263,10 +375,7 @@ class _EducationContentFormPageState
 
                     const SizedBox(height: 28),
 
-                    _buildSectionTitle(
-                      '۳. محتوای درس',
-                      Icons.edit_note,
-                    ),
+                    _buildSectionTitle('۳. محتوای درس', Icons.edit_note),
                     const SizedBox(height: 12),
 
                     const ContentBlockEditor(),
@@ -274,22 +383,22 @@ class _EducationContentFormPageState
                     const SizedBox(height: 32),
 
                     FilledButton.icon(
-                      onPressed: isSubmitting
-                          ? null
-                          : () => _submit(state),
+                      onPressed: isSubmitting ? null : () => _submit(state),
                       icon: isSubmitting
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(
                         isSubmitting
-                            ? 'در حال ثبت محتوای آموزشی...'
-                            : 'ثبت محتوای آموزشی',
+                            ? (isEditMode
+                                  ? 'در حال ذخیره تغییرات...'
+                                  : 'در حال ثبت محتوای آموزشی...')
+                            : (isEditMode
+                                  ? 'ذخیره تغییرات'
+                                  : 'ثبت محتوای آموزشی'),
                       ),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -312,10 +421,7 @@ class _EducationContentFormPageState
       children: [
         Icon(icon),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
       ],
     );
   }

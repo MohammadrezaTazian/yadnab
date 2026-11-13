@@ -5,6 +5,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:education_app/features/content_blocks/domain/entities/content_image.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/content_image_viewer.dart';
 import 'package:education_app/features/content_management/data/models/content_block_input_model.dart';
 import 'package:education_app/features/content_management/data/models/content_file_upload.dart';
 import 'package:education_app/features/content_management/data/models/content_image_input_model.dart';
@@ -531,11 +533,16 @@ class _ImageBlockEditorState extends State<_ImageBlockEditor> {
 
   ContentImageInputModel? get _imageMetadata {
     final fileKey = widget.block.fileKey;
-
-    if (fileKey == null) return null;
+    final contentImageId = widget.block.contentImageId;
 
     for (final image in widget.images) {
-      if (image.fileKey == fileKey) return image;
+      if (fileKey != null && image.fileKey == fileKey) {
+        return image;
+      }
+
+      if (contentImageId != null && image.contentImageId == contentImageId) {
+        return image;
+      }
     }
 
     return null;
@@ -553,9 +560,15 @@ class _ImageBlockEditorState extends State<_ImageBlockEditor> {
     return null;
   }
 
+  bool get _isExistingImage =>
+      widget.block.contentImageId != null &&
+      widget.block.imageUrl != null &&
+      widget.block.imageUrl!.isNotEmpty;
+
   @override
   void initState() {
     super.initState();
+
     _altTextController = TextEditingController(
       text: _imageMetadata?.altText ?? '',
     );
@@ -580,11 +593,20 @@ class _ImageBlockEditorState extends State<_ImageBlockEditor> {
 
   void _saveMetadata(int imageTypeId) {
     final metadata = _imageMetadata;
+
     if (metadata == null) return;
+
+    final fileKey = metadata.fileKey;
+    final contentImageId = metadata.contentImageId;
+
+    if ((fileKey == null || fileKey.isEmpty) && contentImageId == null) {
+      return;
+    }
 
     context.read<ContentManagementBloc>().add(
       UpdateContentImageEvent(
-        fileKey: metadata.fileKey,
+        fileKey: fileKey,
+        contentImageId: contentImageId,
         altText: _altTextController.text.trim().isEmpty
             ? null
             : _altTextController.text.trim(),
@@ -600,12 +622,67 @@ class _ImageBlockEditorState extends State<_ImageBlockEditor> {
     );
   }
 
+  Widget _buildImagePreview(ContentFileUpload? file) {
+    if (file != null) {
+      return FutureBuilder<Uint8List>(
+        future: file.file.readAsBytes(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const SizedBox(
+              height: 160,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const SizedBox(
+              height: 100,
+              child: Center(child: Text('نمایش تصویر امکان‌پذیر نیست.')),
+            );
+          }
+
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              snapshot.data!,
+              fit: BoxFit.contain,
+              width: double.infinity,
+              height: 220,
+            ),
+          );
+        },
+      );
+    }
+
+    if (_isExistingImage) {
+      return ContentImageViewer(
+        image: ContentImage(
+          id: widget.block.contentImageId!,
+          imageUrl: widget.block.imageUrl!,
+          displayOrder: widget.block.displayOrder,
+          altText: _imageMetadata?.altText,
+          imageTypeId: _imageMetadata?.imageTypeId ?? 6,
+        ),
+        height: 220,
+      );
+    }
+
+    return const SizedBox(
+      height: 100,
+      child: Center(
+        child: Text(
+          'اطلاعات تصویر پیدا نشد. لطفاً این بلوک را حذف و تصویر را دوباره اضافه کنید.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final metadata = _imageMetadata;
     final file = _file;
 
-    if (metadata == null || file == null) {
+    if (metadata == null || (file == null && !_isExistingImage)) {
       return const Text(
         'اطلاعات تصویر پیدا نشد. لطفاً این بلوک را حذف و تصویر را دوباره اضافه کنید.',
       );
@@ -614,34 +691,7 @@ class _ImageBlockEditorState extends State<_ImageBlockEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FutureBuilder<Uint8List>(
-          future: file.file.readAsBytes(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 160,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (snapshot.hasError || !snapshot.hasData) {
-              return const SizedBox(
-                height: 100,
-                child: Center(child: Text('نمایش تصویر امکان‌پذیر نیست.')),
-              );
-            }
-
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(
-                snapshot.data!,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                height: 220,
-              ),
-            );
-          },
-        ),
+        _buildImagePreview(file),
         const SizedBox(height: 12),
         TextField(
           controller: _altTextController,

@@ -191,6 +191,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                         reader.GetOrdinal("EntityTypeId")
                                     ),
                                     EntityId = reader.GetInt32(reader.GetOrdinal("EntityId")),
+                                    ImageTypeId = reader.GetInt32(reader.GetOrdinal("ImageTypeId")),
                                 };
                                 content.Images.Add(image);
                             }

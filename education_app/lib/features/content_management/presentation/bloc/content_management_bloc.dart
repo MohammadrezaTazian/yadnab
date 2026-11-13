@@ -27,6 +27,8 @@ class ContentManagementBloc
     on<SubmitQuestionEvent>(_onSubmitQuestion);
     on<SubmitDetailedAnswerEvent>(_onSubmitDetailedAnswer);
     on<SubmitEducationContentEvent>(_onSubmitEducationContent);
+    on<InitializeEducationContentEditEvent>(_onInitializeEducationContentEdit);
+    on<UpdateEducationContentEvent>(_onUpdateEducationContent);
 
     on<AddTextBlockEvent>(_onAddTextBlock);
     on<AddLatexBlockEvent>(_onAddLatexBlock);
@@ -233,6 +235,101 @@ class ContentManagementBloc
     );
   }
 
+  void _onInitializeEducationContentEdit(
+    InitializeEducationContentEditEvent event,
+    Emitter<ContentManagementState> emit,
+  ) {
+    final content = event.content;
+
+    final orderedBlocks = [...content.blocks]
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+    final blocks = orderedBlocks.map((block) {
+      String? imageUrl;
+
+      if (block.blockType == 'image' && block.contentImageId != null) {
+        final matchingImages = content.images
+            .where((image) => image.id == block.contentImageId)
+            .toList();
+
+        if (matchingImages.isNotEmpty) {
+          imageUrl = matchingImages.first.imageUrl;
+        }
+      }
+
+      return ContentBlockInputModel(
+        blockType: block.blockType,
+        displayOrder: block.displayOrder,
+        textContent: block.textContent,
+        contentImageId: block.contentImageId,
+        imageUrl: imageUrl,
+        mediaUrl: block.mediaUrl,
+      );
+    }).toList();
+
+    final orderedImages = [...content.images]
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+    final images = orderedImages.map((image) {
+      return ContentImageInputModel(
+        contentImageId: image.id,
+        altText: image.altText,
+        displayOrder: image.displayOrder,
+        imageTypeId: image.imageTypeId,
+      );
+    }).toList();
+
+    emit(
+      state.copyWith(
+        status: ContentManagementStatus.ready,
+        selectedPackageId: event.packageId,
+        selectedTopicId: content.topicId,
+        editingContentId: content.id,
+        clearUpdatedContentId: true,
+        clearCreatedContentId: true,
+        blocks: blocks,
+        images: images,
+        files: const [],
+        searchResults: const [],
+        clearSelectedEntity: true,
+      ),
+    );
+  }
+
+  Future<void> _onUpdateEducationContent(
+    UpdateEducationContentEvent event,
+    Emitter<ContentManagementState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: ContentManagementStatus.submitting,
+        clearUpdatedContentId: true,
+      ),
+    );
+
+    final result = await repository.updateEducationContent(
+      event.educationContentId,
+      event.model.toJson(),
+      event.files,
+    );
+
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: ContentManagementStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(
+          status: ContentManagementStatus.success,
+          updatedContentId: event.educationContentId,
+          successMessage: 'محتوای آموزشی با موفقیت به‌روزرسانی شد.',
+        ),
+      ),
+    );
+  }
+
   void _onAddTextBlock(
     AddTextBlockEvent event,
     Emitter<ContentManagementState> emit,
@@ -328,6 +425,8 @@ class ContentManagementBloc
       displayOrder: old.displayOrder,
       textContent: event.textContent ?? old.textContent,
       fileKey: old.fileKey,
+      contentImageId: old.contentImageId,
+      imageUrl: old.imageUrl,
       mediaUrl: event.mediaUrl ?? old.mediaUrl,
     );
 
@@ -338,10 +437,20 @@ class ContentManagementBloc
     UpdateContentImageEvent event,
     Emitter<ContentManagementState> emit,
   ) {
+    if (event.fileKey == null && event.contentImageId == null) return;
+
     final images = state.images.map((image) {
-      if (image.fileKey != event.fileKey) return image;
+      final matchesFileKey =
+          event.fileKey != null && image.fileKey == event.fileKey;
+
+      final matchesImageId =
+          event.contentImageId != null &&
+          image.contentImageId == event.contentImageId;
+
+      if (!matchesFileKey && !matchesImageId) return image;
 
       return ContentImageInputModel(
+        contentImageId: image.contentImageId,
         fileKey: image.fileKey,
         altText: event.altText,
         displayOrder: image.displayOrder,
@@ -364,34 +473,50 @@ class ContentManagementBloc
     var images = [...state.images];
     var files = [...state.files];
 
-    if (removed.blockType == 'image' && removed.fileKey != null) {
-      final key = removed.fileKey;
-      images.removeWhere((image) => image.fileKey == key);
-      files.removeWhere((file) => file.fileKey == key);
+    if (removed.blockType == 'image') {
+      if (removed.fileKey != null) {
+        final key = removed.fileKey;
 
-      images = [
-        for (var i = 0; i < images.length; i++)
-          ContentImageInputModel(
-            fileKey: images[i].fileKey,
-            altText: images[i].altText,
-            displayOrder: i,
-            imageTypeId: images[i].imageTypeId,
-          ),
-      ];
+        images.removeWhere((image) => image.fileKey == key);
+        files.removeWhere((file) => file.fileKey == key);
+      } else if (removed.contentImageId != null) {
+        final imageId = removed.contentImageId;
+
+        images.removeWhere((image) => image.contentImageId == imageId);
+      }
     }
 
-    final reordered = [
+    final reorderedImages = [
+      for (var i = 0; i < images.length; i++)
+        ContentImageInputModel(
+          contentImageId: images[i].contentImageId,
+          fileKey: images[i].fileKey,
+          altText: images[i].altText,
+          displayOrder: i,
+          imageTypeId: images[i].imageTypeId,
+        ),
+    ];
+
+    final reorderedBlocks = [
       for (var i = 0; i < blocks.length; i++)
         ContentBlockInputModel(
           blockType: blocks[i].blockType,
           displayOrder: i,
           textContent: blocks[i].textContent,
           fileKey: blocks[i].fileKey,
+          contentImageId: blocks[i].contentImageId,
+          imageUrl: blocks[i].imageUrl,
           mediaUrl: blocks[i].mediaUrl,
         ),
     ];
 
-    emit(state.copyWith(blocks: reordered, images: images, files: files));
+    emit(
+      state.copyWith(
+        blocks: reorderedBlocks,
+        images: reorderedImages,
+        files: files,
+      ),
+    );
   }
 
   void _onMoveContentBlock(
@@ -420,6 +545,8 @@ class ContentManagementBloc
           displayOrder: i,
           textContent: blocks[i].textContent,
           fileKey: blocks[i].fileKey,
+          contentImageId: blocks[i].contentImageId,
+          imageUrl: blocks[i].imageUrl,
           mediaUrl: blocks[i].mediaUrl,
         ),
     ];

@@ -31,4 +31,13 @@ class ApiConstants {
       '/ContentManagement/questions/$questionId/detailed-answer';
   static const String createEducationContent =
       '/ContentManagement/education-contents';
+  // Update content endpoints
+  static String updateQuestion(int questionId) =>
+      '/ContentManagement/questions/$questionId';
+
+  static String updateDetailedAnswer(int detailedAnswerId) =>
+      '/ContentManagement/detailed-answers/$detailedAnswerId';
+
+  static String updateEducationContent(int educationContentId) =>
+      '/ContentManagement/education-contents/$educationContentId';
 }

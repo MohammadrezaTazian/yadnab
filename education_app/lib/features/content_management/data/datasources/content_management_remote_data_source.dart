@@ -30,6 +30,24 @@ abstract class ContentManagementRemoteDataSource {
     Map<String, dynamic> data,
     List<ContentFileUpload> files,
   );
+
+  Future<void> updateQuestion(
+    int questionId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
+
+  Future<void> updateDetailedAnswer(
+    int detailedAnswerId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
+
+  Future<void> updateEducationContent(
+    int educationContentId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  );
 }
 
 class ContentManagementRemoteDataSourceImpl
@@ -110,6 +128,41 @@ class ContentManagementRemoteDataSourceImpl
     return _submit(ApiConstants.createEducationContent, data, files);
   }
 
+  @override
+  Future<void> updateQuestion(
+    int questionId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) {
+    return _update(ApiConstants.updateQuestion(questionId), data, files);
+  }
+
+  @override
+  Future<void> updateDetailedAnswer(
+    int detailedAnswerId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) {
+    return _update(
+      ApiConstants.updateDetailedAnswer(detailedAnswerId),
+      data,
+      files,
+    );
+  }
+
+  @override
+  Future<void> updateEducationContent(
+    int educationContentId,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) {
+    return _update(
+      ApiConstants.updateEducationContent(educationContentId),
+      data,
+      files,
+    );
+  }
+
   Future<int> _submit(
     String endpoint,
     Map<String, dynamic> data,
@@ -154,6 +207,44 @@ class ContentManagementRemoteDataSourceImpl
       rethrow;
     } catch (e) {
       throw ServerFailure('خطا در ثبت محتوا: $e');
+    }
+  }
+
+  Future<void> _update(
+    String endpoint,
+    Map<String, dynamic> data,
+    List<ContentFileUpload> files,
+  ) async {
+    try {
+      _validateFiles(files);
+
+      final formData = FormData();
+      formData.fields.add(MapEntry('Data', jsonEncode(data)));
+
+      for (final item in files) {
+        final bytes = await item.file.readAsBytes();
+
+        formData.files.add(
+          MapEntry(
+            'Files',
+            MultipartFile.fromBytes(bytes, filename: item.file.name),
+          ),
+        );
+
+        formData.fields.add(MapEntry('FileKeys', item.fileKey));
+      }
+
+      await client.put(
+        endpoint,
+        data: formData,
+        options: Options(contentType: Headers.multipartFormDataContentType),
+      );
+    } on DioException catch (e) {
+      throw ServerFailure(_getErrorMessage(e));
+    } on ServerFailure {
+      rethrow;
+    } catch (e) {
+      throw ServerFailure('خطا در ویرایش محتوا: $e');
     }
   }
 

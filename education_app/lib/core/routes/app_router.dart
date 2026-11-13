@@ -201,7 +201,22 @@ class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.createEducationContent,
-              builder: (context, state) => const EducationContentFormPage(),
+              builder: (context, state) {
+                final extra = state.extra is Map<String, dynamic>
+                    ? state.extra as Map<String, dynamic>
+                    : null;
+
+                final rawContent = extra?['content'];
+
+                return EducationContentFormPage(
+                  initialContent: rawContent is EducationContent
+                      ? rawContent
+                      : null,
+                  packageId: extra?['packageId'] as int?,
+                  topicTitle: extra?['topicTitle'] as String?,
+                  packageTitle: extra?['packageTitle'] as String?,
+                );
+              },
             ),
           ],
         ),
@@ -275,7 +290,7 @@ class AppRouter {
             final extra = state.extra is Map<String, dynamic>
                 ? state.extra as Map<String, dynamic>
                 : null;
-
+            final refreshKey = extra?['refreshKey'] as Key?;
             final rawContent = extra?['content'];
 
             EducationContent? content;
@@ -292,16 +307,12 @@ class AppRouter {
               }
             }
 
-            final bloc = extra?['bloc'] as EducationContentBloc?;
-
             final contentIdStr = state.uri.queryParameters['contentId'];
-
             final contentId = contentIdStr != null
                 ? int.tryParse(contentIdStr)
                 : null;
 
             final topicIdStr = state.uri.queryParameters['topicId'];
-
             final topicId = topicIdStr != null
                 ? int.tryParse(topicIdStr)
                 : null;
@@ -311,7 +322,6 @@ class AppRouter {
                 state.uri.queryParameters['topicTitle'];
 
             final packageIdStr = state.uri.queryParameters['packageId'];
-
             final packageId =
                 extra?['packageId'] as int? ??
                 (packageIdStr != null ? int.tryParse(packageIdStr) : null);
@@ -325,24 +335,11 @@ class AppRouter {
               'contentId=$contentId, topicId=$topicId',
             );
 
-            // Normal navigation: content is already available.
             if (content != null) {
-              if (bloc != null) {
-                return BlocProvider<EducationContentBloc>.value(
-                  value: bloc,
-                  child: EducationContentDetailPage(
-                    content: content,
-                    topicId: topicId,
-                    topicTitle: topicTitle,
-                    packageId: packageId,
-                    packageTitle: packageTitle,
-                  ),
-                );
-              }
-
               return BlocProvider<EducationContentBloc>(
                 create: (_) => sl<EducationContentBloc>(),
                 child: EducationContentDetailPage(
+                  key: refreshKey,
                   content: content,
                   topicId: topicId,
                   topicTitle: topicTitle,
@@ -352,24 +349,11 @@ class AppRouter {
               );
             }
 
-            // Refresh/direct URL navigation.
             if (contentId != null && contentId > 0) {
-              if (bloc != null) {
-                return BlocProvider<EducationContentBloc>.value(
-                  value: bloc,
-                  child: EducationContentDetailPage(
-                    contentId: contentId,
-                    topicId: topicId,
-                    topicTitle: topicTitle,
-                    packageId: packageId,
-                    packageTitle: packageTitle,
-                  ),
-                );
-              }
-
               return BlocProvider<EducationContentBloc>(
                 create: (_) => sl<EducationContentBloc>(),
                 child: EducationContentDetailPage(
+                  key: refreshKey,
                   contentId: contentId,
                   topicId: topicId,
                   topicTitle: topicTitle,
@@ -380,16 +364,8 @@ class AppRouter {
             }
 
             return Scaffold(
-              appBar: AppBar(
-                title: const Text(
-                  '\u0645\u062d\u062a\u0648\u0627\u06cc \u0622\u0645\u0648\u0632\u0634\u06cc',
-                ),
-              ),
-              body: const Center(
-                child: Text(
-                  '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0645\u062d\u062a\u0648\u0627 \u062f\u0631 \u062f\u0633\u062a\u0631\u0633 \u0646\u06cc\u0633\u062a.',
-                ),
-              ),
+              appBar: AppBar(title: const Text('محتوای آموزشی')),
+              body: const Center(child: Text('اطلاعات محتوا در دسترس نیست.')),
             );
           },
         ),

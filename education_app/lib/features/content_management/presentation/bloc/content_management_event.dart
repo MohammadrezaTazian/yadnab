@@ -1,3 +1,4 @@
+import 'package:education_app/features/education/domain/entities/education_content.dart';
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -91,6 +92,34 @@ class SubmitEducationContentEvent extends ContentManagementEvent {
   List<Object?> get props => [model, files];
 }
 
+class InitializeEducationContentEditEvent extends ContentManagementEvent {
+  final EducationContent content;
+  final int packageId;
+
+  const InitializeEducationContentEditEvent({
+    required this.content,
+    required this.packageId,
+  });
+
+  @override
+  List<Object?> get props => [content, packageId];
+}
+
+class UpdateEducationContentEvent extends ContentManagementEvent {
+  final int educationContentId;
+  final CreateEducationContentModel model;
+  final List<ContentFileUpload> files;
+
+  const UpdateEducationContentEvent({
+    required this.educationContentId,
+    required this.model,
+    this.files = const [],
+  });
+
+  @override
+  List<Object?> get props => [educationContentId, model, files];
+}
+
 class AddTextBlockEvent extends ContentManagementEvent {
   final String text;
 
@@ -149,18 +178,20 @@ class UpdateContentBlockEvent extends ContentManagementEvent {
 }
 
 class UpdateContentImageEvent extends ContentManagementEvent {
-  final String fileKey;
+  final String? fileKey;
+  final int? contentImageId;
   final String? altText;
   final int imageTypeId;
 
   const UpdateContentImageEvent({
-    required this.fileKey,
+    this.fileKey,
+    this.contentImageId,
     this.altText,
     required this.imageTypeId,
   });
 
   @override
-  List<Object?> get props => [fileKey, altText, imageTypeId];
+  List<Object?> get props => [fileKey, contentImageId, altText, imageTypeId];
 }
 
 class RemoveContentBlockEvent extends ContentManagementEvent {
