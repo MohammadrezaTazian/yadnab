@@ -1030,5 +1030,55 @@ namespace DigitalStore.Application.Services
                 }
             }
         }
+
+        public async Task<EducationContentGridResultDto> GetEducationContentsGridAsync(
+            EducationContentGridFilterDto filter
+        )
+        {
+            var domainFilter = new EducationContentGridFilter
+            {
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Search = filter.Search,
+                PackageName = filter.PackageName,
+                TopicTitle = filter.TopicTitle,
+                Title = filter.Title,
+                TeacherName = filter.TeacherName,
+
+                CreatedFrom = filter.CreatedFrom,
+                CreatedTo = filter.CreatedTo,
+
+                SortBy = filter.SortBy,
+                SortDirection = filter.SortDirection,
+            };
+
+            var result = await _repository.GetEducationContentsGridAsync(domainFilter);
+
+            return new EducationContentGridResultDto
+            {
+                TotalCount = result.TotalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Items = result
+                    .Items.Select(item => new EducationContentGridItemDto
+                    {
+                        EducationContentId = item.EducationContentId,
+                        PackageId = item.PackageId,
+                        TopicId = item.TopicId,
+
+                        PackageName = item.PackageName,
+                        TopicTitle = item.TopicTitle,
+                        Title = item.Title,
+
+                        TeacherName = item.TeacherName,
+                        ContentSummary = item.ContentSummary,
+                        CreatedByName = item.CreatedByName,
+                        CreatedAt = item.CreatedAt,
+                    })
+                    .ToList(),
+            };
+        }
     }
 }

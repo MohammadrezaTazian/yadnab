@@ -515,6 +515,176 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             );
         }
 
+        public async Task<EducationContentGridResult> GetEducationContentsGridAsync(
+            EducationContentGridFilter filter
+        )
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+            {
+                await connection.OpenAsync();
+            }
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = "dbo.sp_GetEducationContentsGrid";
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.Add(
+                    new SqlParameter("@Page", System.Data.SqlDbType.Int) { Value = filter.Page }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PageSize", System.Data.SqlDbType.Int)
+                    {
+                        Value = filter.PageSize,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@Search", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.Search ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PackageName", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.PackageName ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TopicTitle", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.TopicTitle ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@Title", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.Title ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TeacherName", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.TeacherName ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedFrom", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedFrom ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedTo", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedTo ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
+                    {
+                        Value = filter.SortBy,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortDirection", System.Data.SqlDbType.NVarChar, 4)
+                    {
+                        Value = filter.SortDirection,
+                    }
+                );
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                // Result Set اول: تعداد کل رکوردهای فیلترشده
+                if (!await reader.ReadAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return TotalCount."
+                    );
+                }
+
+                var result = new EducationContentGridResult
+                {
+                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount")),
+                };
+
+                // Result Set دوم: اطلاعات ردیف‌های گرید
+                if (!await reader.NextResultAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return grid items."
+                    );
+                }
+
+                int educationContentIdOrdinal = reader.GetOrdinal("EducationContentId");
+                int packageIdOrdinal = reader.GetOrdinal("PackageId");
+                int topicIdOrdinal = reader.GetOrdinal("TopicId");
+                int packageNameOrdinal = reader.GetOrdinal("PackageName");
+                int topicTitleOrdinal = reader.GetOrdinal("TopicTitle");
+                int titleOrdinal = reader.GetOrdinal("Title");
+                int teacherNameOrdinal = reader.GetOrdinal("TeacherName");
+                int contentSummaryOrdinal = reader.GetOrdinal("ContentSummary");
+                int createdByNameOrdinal = reader.GetOrdinal("CreatedByName");
+                int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+
+                while (await reader.ReadAsync())
+                {
+                    result.Items.Add(
+                        new EducationContentGridItem
+                        {
+                            EducationContentId = reader.GetInt32(educationContentIdOrdinal),
+                            PackageId = reader.GetInt32(packageIdOrdinal),
+                            TopicId = reader.GetInt32(topicIdOrdinal),
+
+                            PackageName = reader.GetString(packageNameOrdinal),
+                            TopicTitle = reader.GetString(topicTitleOrdinal),
+                            Title = reader.GetString(titleOrdinal),
+
+                            TeacherName = reader.IsDBNull(teacherNameOrdinal)
+                                ? null
+                                : reader.GetString(teacherNameOrdinal),
+
+                            ContentSummary = reader.IsDBNull(contentSummaryOrdinal)
+                                ? null
+                                : reader.GetString(contentSummaryOrdinal),
+
+                            CreatedByName = reader.IsDBNull(createdByNameOrdinal)
+                                ? null
+                                : reader.GetString(createdByNameOrdinal),
+
+                            CreatedAt = reader.IsDBNull(createdAtOrdinal)
+                                ? null
+                                : reader.GetDateTime(createdAtOrdinal),
+                        }
+                    );
+                }
+
+                return result;
+            }
+            finally
+            {
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
+            }
+        }
+
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
             params SqlParameter[] parameters

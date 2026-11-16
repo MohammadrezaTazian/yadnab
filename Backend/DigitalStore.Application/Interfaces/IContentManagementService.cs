@@ -27,5 +27,8 @@ namespace DigitalStore.Application.Interfaces
         Task<int> UpdateQuestionAsync(int questionId, ContentManagementFormDto form);
 
         Task<int> UpdateDetailedAnswerAsync(int detailedAnswerId, ContentManagementFormDto form);
+        Task<EducationContentGridResultDto> GetEducationContentsGridAsync(
+            EducationContentGridFilterDto filter
+        );
     }
 }

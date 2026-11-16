@@ -86,5 +86,8 @@ namespace DigitalStore.Domain.Interfaces
             string imagesJson,
             string blocksJson
         );
+        Task<EducationContentGridResult> GetEducationContentsGridAsync(
+            EducationContentGridFilter filter
+        );
     }
 }

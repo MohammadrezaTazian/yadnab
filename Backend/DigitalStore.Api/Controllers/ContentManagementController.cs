@@ -44,6 +44,16 @@ namespace DigitalStore.Api.Controllers
             return Ok(results);
         }
 
+        [HttpGet("education-contents/grid")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> GetEducationContentsGrid(
+            [FromQuery] EducationContentGridFilterDto filter
+        )
+        {
+            var result = await _service.GetEducationContentsGridAsync(filter);
+            return Ok(result);
+        }
+
         [HttpPost("upload")]
         [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> UploadImage([FromForm] UploadContentImageDto uploadDto)

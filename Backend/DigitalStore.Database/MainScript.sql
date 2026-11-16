@@ -3662,6 +3662,216 @@ END;
 GO
 
 
+CREATE OR ALTER PROCEDURE dbo.sp_GetEducationContentsGrid
+    @Page INT = 1,
+    @PageSize INT = 20,
+    @Search NVARCHAR(200) = NULL,
+    @PackageName NVARCHAR(400) = NULL,
+    @TopicTitle NVARCHAR(400) = NULL,
+    @Title NVARCHAR(400) = NULL,
+    @TeacherName NVARCHAR(200) = NULL,
+    @CreatedFrom DATETIME2 = NULL,
+    @CreatedTo DATETIME2 = NULL,
+    @SortBy NVARCHAR(50) = N'createdAt',
+    @SortDirection NVARCHAR(4) = N'DESC'
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    --------------------------------------------------
+    -- 1. Validate and normalize parameters
+    --------------------------------------------------
+
+    IF @Page IS NULL OR @Page < 1
+        SET @Page = 1;
+
+    IF @PageSize IS NULL OR @PageSize < 1
+        SET @PageSize = 20;
+
+    IF @PageSize > 100
+        SET @PageSize = 100;
+
+    SET @Search = NULLIF(LTRIM(RTRIM(@Search)), N'');
+    SET @PackageName = NULLIF(LTRIM(RTRIM(@PackageName)), N'');
+    SET @TopicTitle = NULLIF(LTRIM(RTRIM(@TopicTitle)), N'');
+    SET @Title = NULLIF(LTRIM(RTRIM(@Title)), N'');
+    SET @TeacherName = NULLIF(LTRIM(RTRIM(@TeacherName)), N'');
+
+    SET @SortBy = LOWER(LTRIM(RTRIM(ISNULL(@SortBy, N''))));
+    SET @SortDirection = UPPER(LTRIM(RTRIM(ISNULL(@SortDirection, N''))));
+
+    IF @SortBy NOT IN
+    (
+        N'packagename',
+        N'topictitle',
+        N'title',
+        N'teachername',
+        N'createdat'
+    )
+        SET @SortBy = N'createdat';
+
+    IF @SortDirection NOT IN (N'ASC', N'DESC')
+        SET @SortDirection = N'DESC';
+
+    --------------------------------------------------
+    -- 2. Build unique EducationContent / Package pairs
+    --------------------------------------------------
+
+    SELECT DISTINCT
+        ec.Id AS EducationContentId,
+        pc.PackageId,
+        ec.TopicId
+    INTO #GridBase
+    FROM dbo.EducationContents ec
+    INNER JOIN dbo.CourseTopics ct
+        ON ct.TopicId = ec.TopicId
+    INNER JOIN dbo.PackageCourses pc
+        ON pc.CourseId = ct.CourseId;
+
+    --------------------------------------------------
+    -- 3. Build filtered grid
+    --------------------------------------------------
+
+    SELECT
+        gb.EducationContentId,
+        gb.PackageId,
+        gb.TopicId,
+        p.Title AS PackageName,
+        t.Title AS TopicTitle,
+        ec.Title,
+        ec.TeacherName,
+        ec.ContentText AS ContentSummary,
+        CAST(N'نامشخص' AS NVARCHAR(200)) AS CreatedByName,
+        ec.CreatedAt
+    INTO #FilteredGrid
+    FROM #GridBase gb
+    INNER JOIN dbo.EducationContents ec
+        ON ec.Id = gb.EducationContentId
+    INNER JOIN dbo.Topics t
+        ON t.Id = gb.TopicId
+    INNER JOIN dbo.Packages p
+        ON p.Id = gb.PackageId
+    WHERE
+        (
+            @Search IS NULL
+            OR CHARINDEX(@Search, p.Title) > 0
+            OR CHARINDEX(@Search, t.Title) > 0
+            OR CHARINDEX(@Search, ec.Title) > 0
+            OR CHARINDEX(@Search, ISNULL(ec.TeacherName, N'')) > 0
+            OR CHARINDEX(@Search, ISNULL(ec.ContentText, N'')) > 0
+        )
+        AND
+        (
+            @PackageName IS NULL
+            OR CHARINDEX(@PackageName, p.Title) > 0
+        )
+        AND
+        (
+            @TopicTitle IS NULL
+            OR CHARINDEX(@TopicTitle, t.Title) > 0
+        )
+        AND
+        (
+            @Title IS NULL
+            OR CHARINDEX(@Title, ec.Title) > 0
+        )
+        AND
+        (
+            @TeacherName IS NULL
+            OR CHARINDEX(@TeacherName, ISNULL(ec.TeacherName, N'')) > 0
+        )
+        AND
+        (
+            @CreatedFrom IS NULL
+            OR ec.CreatedAt >= CONVERT(DATE, @CreatedFrom)
+        )
+        AND
+        (
+            @CreatedTo IS NULL
+            OR ec.CreatedAt < DATEADD(DAY, 1, CONVERT(DATE, @CreatedTo))
+        );
+
+    --------------------------------------------------
+    -- 4. Return total filtered count
+    --------------------------------------------------
+
+    SELECT COUNT(*) AS TotalCount
+    FROM #FilteredGrid;
+
+    --------------------------------------------------
+    -- 5. Return requested page
+    --------------------------------------------------
+
+    DECLARE @Offset BIGINT =
+        (CONVERT(BIGINT, @Page) - 1) * @PageSize;
+
+    SELECT
+        EducationContentId,
+        PackageId,
+        TopicId,
+        PackageName,
+        TopicTitle,
+        Title,
+        TeacherName,
+        ContentSummary,
+        CreatedByName,
+        CreatedAt
+    FROM #FilteredGrid
+    ORDER BY
+        CASE WHEN @SortBy = N'packagename'
+                  AND @SortDirection = N'ASC'
+             THEN PackageName END ASC,
+
+        CASE WHEN @SortBy = N'packagename'
+                  AND @SortDirection = N'DESC'
+             THEN PackageName END DESC,
+
+        CASE WHEN @SortBy = N'topictitle'
+                  AND @SortDirection = N'ASC'
+             THEN TopicTitle END ASC,
+
+        CASE WHEN @SortBy = N'topictitle'
+                  AND @SortDirection = N'DESC'
+             THEN TopicTitle END DESC,
+
+        CASE WHEN @SortBy = N'title'
+                  AND @SortDirection = N'ASC'
+             THEN Title END ASC,
+
+        CASE WHEN @SortBy = N'title'
+                  AND @SortDirection = N'DESC'
+             THEN Title END DESC,
+
+        CASE WHEN @SortBy = N'teachername'
+                  AND @SortDirection = N'ASC'
+             THEN TeacherName END ASC,
+
+        CASE WHEN @SortBy = N'teachername'
+                  AND @SortDirection = N'DESC'
+             THEN TeacherName END DESC,
+
+        CASE WHEN @SortBy = N'createdat'
+                  AND @SortDirection = N'ASC'
+             THEN CreatedAt END ASC,
+
+        CASE WHEN @SortBy = N'createdat'
+                  AND @SortDirection = N'DESC'
+             THEN CreatedAt END DESC,
+
+        EducationContentId ASC,
+        PackageId ASC
+
+    OFFSET @Offset ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
+
+    --------------------------------------------------
+    -- 6. Cleanup
+    --------------------------------------------------
+
+    DROP TABLE #FilteredGrid;
+    DROP TABLE #GridBase;
+END;
+
 -- =============================================
 -- 3. Seed Data
 -- =============================================
