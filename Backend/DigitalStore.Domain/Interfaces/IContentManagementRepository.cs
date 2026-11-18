@@ -89,5 +89,7 @@ namespace DigitalStore.Domain.Interfaces
         Task<EducationContentGridResult> GetEducationContentsGridAsync(
             EducationContentGridFilter filter
         );
+        Task<QuestionGridResult> GetQuestionsGridAsync(QuestionGridFilter filter);
+        Task<DetailedAnswerGridResult> GetDetailedAnswersGridAsync(DetailedAnswerGridFilter filter);
     }
 }

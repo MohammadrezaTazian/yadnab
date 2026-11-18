@@ -685,6 +685,380 @@ namespace DigitalStore.Infrastructure.Data.Repositories
             }
         }
 
+        public async Task<QuestionGridResult> GetQuestionsGridAsync(QuestionGridFilter filter)
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+            {
+                await connection.OpenAsync();
+            }
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = "dbo.sp_GetQuestionsGrid";
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.Add(
+                    new SqlParameter("@Page", System.Data.SqlDbType.Int) { Value = filter.Page }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PageSize", System.Data.SqlDbType.Int)
+                    {
+                        Value = filter.PageSize,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@Search", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.Search ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PackageName", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.PackageName ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TopicTitle", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.TopicTitle ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.QuestionText ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@QuestionDesigner", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.QuestionDesigner ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@DifficultyLevelId", System.Data.SqlDbType.Int)
+                    {
+                        Value = (object?)filter.DifficultyLevelId ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@QuestionYear", System.Data.SqlDbType.Int)
+                    {
+                        Value = (object?)filter.QuestionYear ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedFrom", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedFrom ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedTo", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedTo ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
+                    {
+                        Value = filter.SortBy,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortDirection", System.Data.SqlDbType.NVarChar, 4)
+                    {
+                        Value = filter.SortDirection,
+                    }
+                );
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                if (!await reader.ReadAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return TotalCount."
+                    );
+                }
+
+                var result = new QuestionGridResult
+                {
+                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount")),
+                };
+
+                if (!await reader.NextResultAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return grid items."
+                    );
+                }
+
+                int questionIdOrdinal = reader.GetOrdinal("QuestionId");
+                int packageIdOrdinal = reader.GetOrdinal("PackageId");
+                int topicIdOrdinal = reader.GetOrdinal("TopicId");
+                int packageNameOrdinal = reader.GetOrdinal("PackageName");
+                int topicTitleOrdinal = reader.GetOrdinal("TopicTitle");
+                int questionTextOrdinal = reader.GetOrdinal("QuestionText");
+                int questionDesignerOrdinal = reader.GetOrdinal("QuestionDesigner");
+                int questionYearOrdinal = reader.GetOrdinal("QuestionYear");
+                int difficultyLevelIdOrdinal = reader.GetOrdinal("DifficultyLevelId");
+                int difficultyLevelNameOrdinal = reader.GetOrdinal("DifficultyLevelName");
+                int difficultyLevelNameEnOrdinal = reader.GetOrdinal("DifficultyLevelNameEn");
+                int detailedAnswerCountOrdinal = reader.GetOrdinal("DetailedAnswerCount");
+                int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+
+                while (await reader.ReadAsync())
+                {
+                    result.Items.Add(
+                        new QuestionGridItem
+                        {
+                            QuestionId = reader.GetInt32(questionIdOrdinal),
+                            PackageId = reader.GetInt32(packageIdOrdinal),
+                            TopicId = reader.GetInt32(topicIdOrdinal),
+
+                            PackageName = reader.GetString(packageNameOrdinal),
+                            TopicTitle = reader.GetString(topicTitleOrdinal),
+                            QuestionText = reader.GetString(questionTextOrdinal),
+
+                            QuestionDesigner = reader.IsDBNull(questionDesignerOrdinal)
+                                ? null
+                                : reader.GetString(questionDesignerOrdinal),
+
+                            QuestionYear = reader.IsDBNull(questionYearOrdinal)
+                                ? null
+                                : reader.GetInt32(questionYearOrdinal),
+
+                            DifficultyLevelId = reader.GetInt32(difficultyLevelIdOrdinal),
+                            DifficultyLevelName = reader.GetString(difficultyLevelNameOrdinal),
+                            DifficultyLevelNameEn = reader.GetString(difficultyLevelNameEnOrdinal),
+
+                            DetailedAnswerCount = reader.GetInt32(detailedAnswerCountOrdinal),
+
+                            CreatedAt = reader.IsDBNull(createdAtOrdinal)
+                                ? null
+                                : reader.GetDateTime(createdAtOrdinal),
+                        }
+                    );
+                }
+
+                return result;
+            }
+            finally
+            {
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
+            }
+        }
+
+        public async Task<DetailedAnswerGridResult> GetDetailedAnswersGridAsync(
+            DetailedAnswerGridFilter filter
+        )
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
+
+            if (!wasOpen)
+            {
+                await connection.OpenAsync();
+            }
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = "dbo.sp_GetDetailedAnswersGrid";
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.Add(
+                    new SqlParameter("@Page", System.Data.SqlDbType.Int) { Value = filter.Page }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PageSize", System.Data.SqlDbType.Int)
+                    {
+                        Value = filter.PageSize,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@Search", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.Search ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@PackageName", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.PackageName ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@TopicTitle", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.TopicTitle ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@QuestionText", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.QuestionText ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@AnswerText", System.Data.SqlDbType.NVarChar, 400)
+                    {
+                        Value = (object?)filter.AnswerText ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@AnswerAuthor", System.Data.SqlDbType.NVarChar, 200)
+                    {
+                        Value = (object?)filter.AnswerAuthor ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@AnswerYear", System.Data.SqlDbType.Int)
+                    {
+                        Value = (object?)filter.AnswerYear ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedFrom", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedFrom ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@CreatedTo", System.Data.SqlDbType.DateTime2)
+                    {
+                        Value = (object?)filter.CreatedTo ?? DBNull.Value,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
+                    {
+                        Value = filter.SortBy,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@SortDirection", System.Data.SqlDbType.NVarChar, 4)
+                    {
+                        Value = filter.SortDirection,
+                    }
+                );
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                if (!await reader.ReadAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return TotalCount."
+                    );
+                }
+
+                var result = new DetailedAnswerGridResult
+                {
+                    TotalCount = reader.GetInt32(reader.GetOrdinal("TotalCount")),
+                };
+
+                if (!await reader.NextResultAsync())
+                {
+                    throw new InvalidOperationException(
+                        "Stored Procedure did not return grid items."
+                    );
+                }
+
+                int detailedAnswerIdOrdinal = reader.GetOrdinal("DetailedAnswerId");
+                int questionIdOrdinal = reader.GetOrdinal("QuestionId");
+                int packageIdOrdinal = reader.GetOrdinal("PackageId");
+                int topicIdOrdinal = reader.GetOrdinal("TopicId");
+                int packageNameOrdinal = reader.GetOrdinal("PackageName");
+                int topicTitleOrdinal = reader.GetOrdinal("TopicTitle");
+                int questionTextOrdinal = reader.GetOrdinal("QuestionText");
+                int answerTextOrdinal = reader.GetOrdinal("AnswerText");
+                int answerAuthorOrdinal = reader.GetOrdinal("AnswerAuthor");
+                int answerYearOrdinal = reader.GetOrdinal("AnswerYear");
+                int sourceCodeOrdinal = reader.GetOrdinal("SourceCode");
+                int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+
+                while (await reader.ReadAsync())
+                {
+                    result.Items.Add(
+                        new DetailedAnswerGridItem
+                        {
+                            DetailedAnswerId = reader.GetInt32(detailedAnswerIdOrdinal),
+                            QuestionId = reader.GetInt32(questionIdOrdinal),
+                            PackageId = reader.GetInt32(packageIdOrdinal),
+                            TopicId = reader.GetInt32(topicIdOrdinal),
+
+                            PackageName = reader.GetString(packageNameOrdinal),
+                            TopicTitle = reader.GetString(topicTitleOrdinal),
+                            QuestionText = reader.GetString(questionTextOrdinal),
+
+                            AnswerText = reader.IsDBNull(answerTextOrdinal)
+                                ? null
+                                : reader.GetString(answerTextOrdinal),
+
+                            AnswerAuthor = reader.IsDBNull(answerAuthorOrdinal)
+                                ? null
+                                : reader.GetString(answerAuthorOrdinal),
+
+                            AnswerYear = reader.IsDBNull(answerYearOrdinal)
+                                ? null
+                                : reader.GetInt32(answerYearOrdinal),
+
+                            SourceCode = reader.IsDBNull(sourceCodeOrdinal)
+                                ? null
+                                : reader.GetString(sourceCodeOrdinal),
+
+                            CreatedAt = reader.IsDBNull(createdAtOrdinal)
+                                ? null
+                                : reader.GetDateTime(createdAtOrdinal),
+                        }
+                    );
+                }
+
+                return result;
+            }
+            finally
+            {
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
+            }
+        }
+
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
             params SqlParameter[] parameters

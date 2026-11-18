@@ -30,5 +30,9 @@ namespace DigitalStore.Application.Interfaces
         Task<EducationContentGridResultDto> GetEducationContentsGridAsync(
             EducationContentGridFilterDto filter
         );
+        Task<QuestionGridResultDto> GetQuestionsGridAsync(QuestionGridFilterDto filter);
+        Task<DetailedAnswerGridResultDto> GetDetailedAnswersGridAsync(
+            DetailedAnswerGridFilterDto filter
+        );
     }
 }

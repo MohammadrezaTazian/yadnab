@@ -1080,5 +1080,114 @@ namespace DigitalStore.Application.Services
                     .ToList(),
             };
         }
+
+        public async Task<QuestionGridResultDto> GetQuestionsGridAsync(QuestionGridFilterDto filter)
+        {
+            var domainFilter = new QuestionGridFilter
+            {
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Search = filter.Search,
+                PackageName = filter.PackageName,
+                TopicTitle = filter.TopicTitle,
+                QuestionText = filter.QuestionText,
+                QuestionDesigner = filter.QuestionDesigner,
+                DifficultyLevelId = filter.DifficultyLevelId,
+                QuestionYear = filter.QuestionYear,
+
+                CreatedFrom = filter.CreatedFrom,
+                CreatedTo = filter.CreatedTo,
+
+                SortBy = filter.SortBy,
+                SortDirection = filter.SortDirection,
+            };
+
+            var result = await _repository.GetQuestionsGridAsync(domainFilter);
+
+            return new QuestionGridResultDto
+            {
+                TotalCount = result.TotalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Items = result
+                    .Items.Select(item => new QuestionGridItemDto
+                    {
+                        QuestionId = item.QuestionId,
+                        PackageId = item.PackageId,
+                        TopicId = item.TopicId,
+
+                        PackageName = item.PackageName,
+                        TopicTitle = item.TopicTitle,
+                        QuestionText = item.QuestionText,
+
+                        QuestionDesigner = item.QuestionDesigner,
+                        QuestionYear = item.QuestionYear,
+
+                        DifficultyLevelId = item.DifficultyLevelId,
+                        DifficultyLevelName = item.DifficultyLevelName,
+                        DifficultyLevelNameEn = item.DifficultyLevelNameEn,
+
+                        DetailedAnswerCount = item.DetailedAnswerCount,
+                        CreatedAt = item.CreatedAt,
+                    })
+                    .ToList(),
+            };
+        }
+
+        public async Task<DetailedAnswerGridResultDto> GetDetailedAnswersGridAsync(
+            DetailedAnswerGridFilterDto filter
+        )
+        {
+            var domainFilter = new DetailedAnswerGridFilter
+            {
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Search = filter.Search,
+                PackageName = filter.PackageName,
+                TopicTitle = filter.TopicTitle,
+                QuestionText = filter.QuestionText,
+                AnswerText = filter.AnswerText,
+                AnswerAuthor = filter.AnswerAuthor,
+                AnswerYear = filter.AnswerYear,
+
+                CreatedFrom = filter.CreatedFrom,
+                CreatedTo = filter.CreatedTo,
+
+                SortBy = filter.SortBy,
+                SortDirection = filter.SortDirection,
+            };
+
+            var result = await _repository.GetDetailedAnswersGridAsync(domainFilter);
+
+            return new DetailedAnswerGridResultDto
+            {
+                TotalCount = result.TotalCount,
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+
+                Items = result
+                    .Items.Select(item => new DetailedAnswerGridItemDto
+                    {
+                        DetailedAnswerId = item.DetailedAnswerId,
+                        QuestionId = item.QuestionId,
+                        PackageId = item.PackageId,
+                        TopicId = item.TopicId,
+
+                        PackageName = item.PackageName,
+                        TopicTitle = item.TopicTitle,
+                        QuestionText = item.QuestionText,
+
+                        AnswerText = item.AnswerText,
+                        AnswerAuthor = item.AnswerAuthor,
+                        AnswerYear = item.AnswerYear,
+                        SourceCode = item.SourceCode,
+                        CreatedAt = item.CreatedAt,
+                    })
+                    .ToList(),
+            };
+        }
     }
 }

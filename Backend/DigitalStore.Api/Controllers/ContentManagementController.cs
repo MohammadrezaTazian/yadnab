@@ -54,6 +54,24 @@ namespace DigitalStore.Api.Controllers
             return Ok(result);
         }
 
+        [HttpGet("questions/grid")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> GetQuestionsGrid([FromQuery] QuestionGridFilterDto filter)
+        {
+            var result = await _service.GetQuestionsGridAsync(filter);
+            return Ok(result);
+        }
+
+        [HttpGet("detailed-answers/grid")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> GetDetailedAnswersGrid(
+            [FromQuery] DetailedAnswerGridFilterDto filter
+        )
+        {
+            var result = await _service.GetDetailedAnswersGridAsync(filter);
+            return Ok(result);
+        }
+
         [HttpPost("upload")]
         [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> UploadImage([FromForm] UploadContentImageDto uploadDto)
