@@ -57,6 +57,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "2.1.2"
+  bootstrap_grid:
+    dependency: transitive
+    description:
+      name: bootstrap_grid
+      sha256: "030cbeca83aef77a6d5b47c1c7dff12ff3d34a833441dc4b7275b842ba3a1db4"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "1.0.6"
   build:
     dependency: transitive
     description:
@@ -121,6 +129,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "2.0.4"
+  client_filtering:
+    dependency: "direct main"
+    description:
+      name: client_filtering
+      sha256: "9d5d93b16bdf7e8977a12a3fb7691abf270d26f5c710de6ae729919507426c4c"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "0.0.29"
   clock:
     dependency: transitive
     description:
@@ -193,6 +209,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "1.0.2"
+  darq:
+    dependency: transitive
+    description:
+      name: darq
+      sha256: ae2d39b09c2c40e8286e03bf2d746490532da8bef34dbf66b78e2231d8fffbe7
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "2.1.0"
   dart_style:
     dependency: transitive
     description:
@@ -217,6 +241,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "0.10.1"
+  date_field:
+    dependency: transitive
+    description:
+      name: date_field
+      sha256: "10caa86264e5a4cdc5b9c670995aaa66c697e8d7fe14864322da8ea726b52682"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "7.0.0"
   dio:
     dependency: "direct main"
     description:
@@ -363,6 +395,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "2.0.35"
+  flutter_staggered_grid_view:
+    dependency: transitive
+    description:
+      name: flutter_staggered_grid_view
+      sha256: "19e7abb550c96fbfeb546b23f3ff356ee7c59a019a651f8f102a4ba9b7349395"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "0.7.0"
   flutter_svg:
     dependency: "direct main"
     description:
@@ -533,6 +573,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "2.4.1"
+  infinite_scroll_pagination:
+    dependency: transitive
+    description:
+      name: infinite_scroll_pagination
+      sha256: b0d28e37cd8f62490ff6aef63f9db93d4c78b7f11b7c6b26f33c69d8476fda78
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "5.1.1"
   intl:
     dependency: "direct main"
     description:
@@ -645,6 +693,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "1.0.0"
+  odata_query:
+    dependency: transitive
+    description:
+      name: odata_query
+      sha256: fe526ea393d2219dce2c047b607113f4482bb2d103dfe08955981e2b62821b6d
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "2.9.0"
   package_config:
     dependency: transitive
     description:
@@ -725,6 +781,14 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "2.1.8"
+  pluto_grid:
+    dependency: "direct main"
+    description:
+      name: pluto_grid
+      sha256: "3c547952cb73d78eea0cd5e66ef9177e065761783431e3b18d715fb8010f6f3d"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "8.1.0"
   pool:
     dependency: transitive
     description:
@@ -765,6 +829,22 @@ packages:
       url: "https://pub.myket.ir"
     source: hosted
     version: "1.6.0"
+  responsive_data_grid:
+    dependency: "direct main"
+    description:
+      name: responsive_data_grid
+      sha256: e328a8ac2f915ab5a8648e41beb2e1a8522f0f73f8868c2122e72e3ee1e54cd8
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "2.0.2"
+  rxdart:
+    dependency: transitive
+    description:
+      name: rxdart
+      sha256: "5c3004a4a8dbb94bd4bf5412a4def4acdaa12e12f269737a5751369e12d1a962"
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "0.28.0"
   shared_preferences:
     dependency: "direct main"
     description:
@@ -842,6 +922,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  sliver_tools:
+    dependency: transitive
+    description:
+      name: sliver_tools
+      sha256: eae28220badfb9d0559207badcbbc9ad5331aac829a88cb0964d330d2a4636a6
+      url: "https://pub.myket.ir"
+    source: hosted
+    version: "0.2.12"
   source_span:
     dependency: transitive
     description:

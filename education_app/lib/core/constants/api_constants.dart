@@ -27,10 +27,14 @@ class ApiConstants {
   static const String contentSearch = '/ContentManagement/search';
   static const String difficultyLevels = '/ContentManagement/difficulty-levels';
   static const String createQuestion = '/ContentManagement/questions';
+  static String getQuestionById(int questionId) => '/Questions/$questionId';
   static String createDetailedAnswer(int questionId) =>
       '/ContentManagement/questions/$questionId/detailed-answer';
   static const String createEducationContent =
       '/ContentManagement/education-contents';
+  static const String educationContentsGrid =
+      '/ContentManagement/education-contents/grid';
+  static const String questionsGrid = '/ContentManagement/questions/grid';
   // Update content endpoints
   static String updateQuestion(int questionId) =>
       '/ContentManagement/questions/$questionId';

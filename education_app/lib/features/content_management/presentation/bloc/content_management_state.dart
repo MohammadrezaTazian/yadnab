@@ -6,6 +6,7 @@ import 'package:education_app/features/content_management/data/models/content_fi
 import 'package:education_app/features/content_management/data/models/content_image_input_model.dart';
 import 'package:education_app/features/content_management/data/models/difficulty_level_model.dart';
 import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';
+import 'package:education_app/features/content_management/data/models/question_detail_model.dart';
 
 enum ContentManagementStatus {
   initial,
@@ -38,6 +39,7 @@ class ContentManagementState extends Equatable {
   bool get isEditMode => editingContentId != null;
   final String? errorMessage;
   final String? successMessage;
+  final QuestionDetailModel? questionDetail;
 
   const ContentManagementState({
     this.status = ContentManagementStatus.initial,
@@ -55,6 +57,7 @@ class ContentManagementState extends Equatable {
     this.updatedContentId,
     this.errorMessage,
     this.successMessage,
+    this.questionDetail,
   });
 
   ContentManagementState copyWith({
@@ -79,6 +82,8 @@ class ContentManagementState extends Equatable {
     bool clearSelectedTopic = false,
     bool clearSelectedEntity = false,
     bool clearCreatedContentId = false,
+    QuestionDetailModel? questionDetail,
+    bool clearQuestionDetail = false,
   }) {
     return ContentManagementState(
       status: status ?? this.status,
@@ -108,6 +113,9 @@ class ContentManagementState extends Equatable {
           : updatedContentId ?? this.updatedContentId,
       errorMessage: errorMessage,
       successMessage: successMessage,
+      questionDetail: clearQuestionDetail
+          ? null
+          : questionDetail ?? this.questionDetail,
     );
   }
 
@@ -128,5 +136,6 @@ class ContentManagementState extends Equatable {
     updatedContentId,
     errorMessage,
     successMessage,
+    questionDetail,
   ];
 }

@@ -2,7 +2,7 @@ import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import '../../data/models/question_detail_model.dart';
 import 'package:education_app/features/content_management/data/models/create_question_model.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_event.dart';
@@ -12,7 +12,13 @@ import 'package:education_app/features/content_management/presentation/widgets/t
 import 'package:go_router/go_router.dart';
 
 class QuestionFormPage extends StatefulWidget {
-  const QuestionFormPage({super.key});
+  final int? questionId;
+  final int? packageId;
+
+  const QuestionFormPage({super.key, this.questionId, this.packageId})
+    : assert((questionId == null) == (packageId == null));
+
+  bool get isEditMode => questionId != null;
 
   @override
   State<QuestionFormPage> createState() => _QuestionFormPageState();
@@ -30,6 +36,38 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
 
   int _correctOption = 1;
   int? _selectedDifficultyLevelId;
+  bool _isFormInitialized = false;
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.isEditMode) {
+      context.read<ContentManagementBloc>().add(
+        LoadQuestionForEditEvent(
+          questionId: widget.questionId!,
+          packageId: widget.packageId!,
+        ),
+      );
+    }
+  }
+
+  void _populateForm(QuestionDetailModel question) {
+    _option1Controller.text = question.option1;
+    _option2Controller.text = question.option2;
+    _option3Controller.text = question.option3;
+    _option4Controller.text = question.option4;
+
+    _designerController.text = question.questionDesigner ?? '';
+    _yearController.text = question.questionYear > 0
+        ? question.questionYear.toString()
+        : '';
+
+    setState(() {
+      _correctOption = question.correctOption;
+      _selectedDifficultyLevelId = question.difficultyLevelId;
+      _isFormInitialized = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -111,13 +149,21 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       }
 
       if (block.blockType == 'image') {
+        // تصویر قبلی که قبلاً در سرور ذخیره شده است.
+        if (block.contentImageId != null) {
+          return !(block.imageUrl?.trim().isNotEmpty ?? false) ||
+              !state.images.any(
+                (image) => image.contentImageId == block.contentImageId,
+              );
+        }
+
+        // تصویر جدید که باید همراه فرم آپلود شود.
         final fileKey = block.fileKey;
 
         return fileKey == null ||
             !state.images.any((image) => image.fileKey == fileKey) ||
             !state.files.any((file) => file.fileKey == fileKey);
       }
-
       return true;
     });
 
@@ -156,9 +202,19 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       blocks: state.blocks,
     );
 
-    context.read<ContentManagementBloc>().add(
-      SubmitQuestionEvent(model: model, files: state.files),
-    );
+    final bloc = context.read<ContentManagementBloc>();
+
+    if (widget.isEditMode) {
+      bloc.add(
+        UpdateQuestionEvent(
+          questionId: widget.questionId!,
+          model: model,
+          files: state.files,
+        ),
+      );
+    } else {
+      bloc.add(SubmitQuestionEvent(model: model, files: state.files));
+    }
   }
 
   void _showMessage(String message) {
@@ -171,20 +227,34 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<ContentManagementBloc, ContentManagementState>(
       listener: (context, state) {
+        if (widget.isEditMode &&
+            !_isFormInitialized &&
+            state.status == ContentManagementStatus.ready &&
+            state.questionDetail != null &&
+            state.editingContentId == widget.questionId) {
+          _populateForm(state.questionDetail!);
+        }
         if (state.status == ContentManagementStatus.success) {
-          final id = state.createdContentId;
+          if (widget.isEditMode) {
+            if (state.updatedContentId == widget.questionId) {
+              _showMessage('سؤال با موفقیت به‌روزرسانی شد.');
+              context.pop(true);
+            }
+          } else {
+            final id = state.createdContentId;
 
-          _showMessage(
-            id == null
-                ? 'سؤال با موفقیت ثبت شد.'
-                : 'سؤال با موفقیت ثبت شد. شناسه: $id',
-          );
+            _showMessage(
+              id == null
+                  ? 'سؤال با موفقیت ثبت شد.'
+                  : 'سؤال با موفقیت ثبت شد. شناسه: $id',
+            );
 
-          _clearForm();
+            _clearForm();
 
-          context.read<ContentManagementBloc>().add(
-            ResetContentManagementEvent(),
-          );
+            context.read<ContentManagementBloc>().add(
+              ResetContentManagementEvent(),
+            );
+          }
         }
 
         if (state.status == ContentManagementStatus.error) {
@@ -197,7 +267,7 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
         return Scaffold(
           appBar: AppBar(
             centerTitle: true,
-            title: const Text('ثبت سؤال'),
+            title: Text(widget.isEditMode ? 'ویرایش سؤال' : 'ثبت سؤال'),
             leading: BackButton(
               onPressed: () {
                 if (context.canPop()) {
@@ -353,7 +423,13 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(
-                        isSubmitting ? 'در حال ثبت سؤال...' : 'ثبت سؤال',
+                        isSubmitting
+                            ? (widget.isEditMode
+                                  ? 'در حال به‌روزرسانی سؤال...'
+                                  : 'در حال ثبت سؤال...')
+                            : (widget.isEditMode
+                                  ? 'به‌روزرسانی سؤال'
+                                  : 'ثبت سؤال'),
                       ),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),

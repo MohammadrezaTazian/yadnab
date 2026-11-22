@@ -64,6 +64,34 @@ class SubmitQuestionEvent extends ContentManagementEvent {
   List<Object?> get props => [model, files];
 }
 
+class UpdateQuestionEvent extends ContentManagementEvent {
+  final int questionId;
+  final CreateQuestionModel model;
+  final List<ContentFileUpload> files;
+
+  const UpdateQuestionEvent({
+    required this.questionId,
+    required this.model,
+    this.files = const [],
+  });
+
+  @override
+  List<Object?> get props => [questionId, model, files];
+}
+
+class LoadQuestionForEditEvent extends ContentManagementEvent {
+  final int questionId;
+  final int packageId;
+
+  const LoadQuestionForEditEvent({
+    required this.questionId,
+    required this.packageId,
+  });
+
+  @override
+  List<Object?> get props => [questionId, packageId];
+}
+
 class SubmitDetailedAnswerEvent extends ContentManagementEvent {
   final int questionId;
   final CreateDetailedAnswerModel model;

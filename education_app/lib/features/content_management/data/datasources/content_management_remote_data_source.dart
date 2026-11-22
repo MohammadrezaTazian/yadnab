@@ -6,6 +6,7 @@ import 'package:education_app/core/error/failures.dart';
 import 'package:education_app/features/content_management/data/models/content_file_upload.dart';
 import 'package:education_app/features/content_management/data/models/difficulty_level_model.dart';
 import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';
+import 'package:education_app/features/content_management/data/models/question_detail_model.dart';
 
 abstract class ContentManagementRemoteDataSource {
   Future<List<DifficultyLevelModel>> getDifficultyLevels();
@@ -14,7 +15,7 @@ abstract class ContentManagementRemoteDataSource {
     int entityTypeId,
     String? searchText,
   );
-
+  Future<QuestionDetailModel> getQuestionById(int questionId);
   Future<int> createQuestion(
     Map<String, dynamic> data,
     List<ContentFileUpload> files,
@@ -100,6 +101,23 @@ class ContentManagementRemoteDataSourceImpl
       throw ServerFailure(_getErrorMessage(e));
     } catch (e) {
       throw ServerFailure('خطا در جست‌وجوی محتوا: $e');
+    }
+  }
+
+  @override
+  Future<QuestionDetailModel> getQuestionById(int questionId) async {
+    try {
+      final response = await client.get(
+        ApiConstants.getQuestionById(questionId),
+      );
+
+      final data = Map<String, dynamic>.from(response.data as Map);
+
+      return QuestionDetailModel.fromJson(data);
+    } on DioException catch (e) {
+      throw ServerFailure(_getErrorMessage(e));
+    } catch (e) {
+      throw ServerFailure('خطا در دریافت اطلاعات سؤال: $e');
     }
   }
 

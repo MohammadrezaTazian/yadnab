@@ -25,6 +25,8 @@ class ContentManagementBloc
     on<SelectContentEntityEvent>(_onSelectEntity);
 
     on<SubmitQuestionEvent>(_onSubmitQuestion);
+    on<UpdateQuestionEvent>(_onUpdateQuestion);
+    on<LoadQuestionForEditEvent>(_onLoadQuestionForEdit);
     on<SubmitDetailedAnswerEvent>(_onSubmitDetailedAnswer);
     on<SubmitEducationContentEvent>(_onSubmitEducationContent);
     on<InitializeEducationContentEditEvent>(_onInitializeEducationContentEdit);
@@ -175,6 +177,131 @@ class ContentManagementBloc
           successMessage: 'سؤال با موفقیت ثبت شد.',
         ),
       ),
+    );
+  }
+
+  Future<void> _onUpdateQuestion(
+    UpdateQuestionEvent event,
+    Emitter<ContentManagementState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: ContentManagementStatus.submitting,
+        clearUpdatedContentId: true,
+      ),
+    );
+
+    final result = await repository.updateQuestion(
+      event.questionId,
+      event.model.toJson(),
+      event.files,
+    );
+
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: ContentManagementStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(
+          status: ContentManagementStatus.success,
+          updatedContentId: event.questionId,
+          successMessage: 'سؤال با موفقیت به‌روزرسانی شد.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onLoadQuestionForEdit(
+    LoadQuestionForEditEvent event,
+    Emitter<ContentManagementState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: ContentManagementStatus.loading,
+        clearQuestionDetail: true,
+        clearEditingContentId: true,
+        clearUpdatedContentId: true,
+        clearCreatedContentId: true,
+        selectedPackageId: event.packageId,
+        clearSelectedTopic: true,
+        clearSelectedEntity: true,
+        blocks: const [],
+        images: const [],
+        files: const [],
+        searchResults: const [],
+      ),
+    );
+
+    final result = await repository.getQuestionById(event.questionId);
+
+    result.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.error,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+      (question) {
+        final orderedBlocks = [...question.blocks]
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+        final blocks = orderedBlocks.map((block) {
+          String? imageUrl;
+
+          if (block.blockType == 'image' && block.contentImageId != null) {
+            final matchingImages = question.questionImages
+                .where((image) => image.id == block.contentImageId)
+                .toList();
+
+            if (matchingImages.isNotEmpty) {
+              imageUrl = matchingImages.first.imageUrl;
+            }
+          }
+
+          return ContentBlockInputModel(
+            blockType: block.blockType,
+            displayOrder: block.displayOrder,
+            textContent: block.textContent,
+            contentImageId: block.contentImageId,
+            imageUrl: imageUrl,
+            mediaUrl: block.mediaUrl,
+          );
+        }).toList();
+
+        final orderedImages = [...question.questionImages]
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+        final images = orderedImages.map((image) {
+          return ContentImageInputModel(
+            contentImageId: image.id,
+            altText: image.altText,
+            displayOrder: image.displayOrder,
+            imageTypeId: image.imageTypeId,
+          );
+        }).toList();
+
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.ready,
+            questionDetail: question,
+            editingContentId: question.id,
+            selectedTopicId: question.topicId,
+            blocks: blocks,
+            images: images,
+            files: const [],
+            searchResults: const [],
+            clearUpdatedContentId: true,
+            clearCreatedContentId: true,
+            selectedPackageId: event.packageId,
+            clearSelectedEntity: true,
+          ),
+        );
+      },
     );
   }
 

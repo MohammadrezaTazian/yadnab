@@ -13,6 +13,15 @@ class AppRoutes {
       '/content-management/detailed-answer';
   static const String createEducationContent =
       '/content-management/education-content';
+  static const String educationContentGridEdit = '$educationContentsGrid/:id';
+  static const String questionGridEdit = '$questionsGrid/:id';
+
+  // Content Management Grids
+  static const String educationContentsGrid =
+      '/content-management/education-contents';
+  static const String questionsGrid = '/content-management/questions';
+  static const String detailedAnswersGrid =
+      '/content-management/detailed-answers';
 
   // مسیرهای صفحات داخلی جهت ثبت در تاریخچه مرورگر (Browser History)
   static const String topics = '/topics';

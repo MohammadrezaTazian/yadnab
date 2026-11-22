@@ -28,6 +28,9 @@ import 'package:education_app/features/education/domain/repositories/education_c
 import 'package:education_app/features/education/domain/usecases/get_education_contents_by_topic.dart';
 import 'package:education_app/features/education/domain/usecases/get_education_content_by_id.dart';
 import 'package:education_app/features/education/presentation/bloc/education_content_bloc.dart';
+import 'package:education_app/features/content_management/data/datasources/question_grid_remote_data_source.dart';
+import 'package:education_app/features/content_management/data/repositories/question_grid_repository_impl.dart';
+import 'package:education_app/features/content_management/presentation/bloc/question_grid/question_grid_bloc.dart';
 import 'package:education_app/features/comment/data/repositories/comment_repository_impl.dart';
 import 'package:education_app/features/comment/domain/repositories/comment_repository.dart';
 import 'package:education_app/features/comment/domain/usecases/get_comments.dart';
@@ -42,6 +45,9 @@ import 'package:education_app/core/config/config_service.dart';
 import 'package:education_app/features/content_management/data/datasources/content_management_remote_data_source.dart';
 import 'package:education_app/features/content_management/data/repositories/content_management_repository_impl.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
+import 'package:education_app/features/content_management/data/datasources/education_content_grid_remote_data_source.dart';
+import 'package:education_app/features/content_management/data/repositories/education_content_grid_repository_impl.dart';
+import 'package:education_app/features/content_management/presentation/bloc/education_content_grid/education_content_grid_bloc.dart';
 
 final getIt = GetIt.instance;
 final sl = getIt; // Alias for service locator
@@ -179,9 +185,33 @@ Future<void> setupDependencyInjection() async {
     () => ContentManagementRepositoryImpl(getIt()),
   );
 
+  // Education Content Grid
+  getIt.registerLazySingleton<EducationContentGridRemoteDataSource>(
+    () => EducationContentGridRemoteDataSourceImpl(
+      client: getIt<DioClient>().dio,
+    ),
+  );
+
+  getIt.registerLazySingleton<EducationContentGridRepository>(
+    () => EducationContentGridRepositoryImpl(getIt()),
+  );
+
   getIt.registerFactory(
     () => ContentManagementBloc(apiService: getIt(), repository: getIt()),
   );
+
+  getIt.registerFactory(() => EducationContentGridBloc(repository: getIt()));
+
+  // Question Grid
+  getIt.registerLazySingleton<QuestionGridRemoteDataSource>(
+    () => QuestionGridRemoteDataSourceImpl(client: getIt<DioClient>().dio),
+  );
+
+  getIt.registerLazySingleton<QuestionGridRepository>(
+    () => QuestionGridRepositoryImpl(getIt()),
+  );
+
+  getIt.registerFactory(() => QuestionGridBloc(repository: getIt()));
   // Home Feature
   getIt.registerFactory(() => HomeBloc(apiService: getIt()));
 }

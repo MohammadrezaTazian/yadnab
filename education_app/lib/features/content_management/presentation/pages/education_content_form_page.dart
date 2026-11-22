@@ -17,6 +17,7 @@ class EducationContentFormPage extends StatefulWidget {
   final int? packageId;
   final String? topicTitle;
   final String? packageTitle;
+  final bool returnToGrid;
 
   const EducationContentFormPage({
     super.key,
@@ -24,6 +25,7 @@ class EducationContentFormPage extends StatefulWidget {
     this.packageId,
     this.topicTitle,
     this.packageTitle,
+    this.returnToGrid = false,
   });
 
   @override
@@ -253,6 +255,10 @@ class _EducationContentFormPageState extends State<EducationContentFormPage> {
       listener: (context, state) {
         if (state.status == ContentManagementStatus.success) {
           if (state.updatedContentId != null) {
+            if (widget.returnToGrid) {
+              context.pop(true);
+              return;
+            }
             final content = widget.initialContent;
 
             if (content == null) {

@@ -1,3 +1,5 @@
+import 'package:education_app/features/content_management/presentation/pages/education_content_grid_page.dart';
+import 'package:education_app/features/content_management/presentation/pages/question_grid_page.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_bloc.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_event.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_state.dart';
@@ -18,6 +20,8 @@ import 'package:education_app/shared/widgets/main_navigation.dart';
 import 'package:education_app/features/topics/presentation/pages/topics_page.dart';
 import 'package:education_app/features/education/presentation/pages/education_content_list_page.dart';
 import 'package:education_app/features/education/presentation/pages/education_content_detail_page.dart';
+import 'package:education_app/features/content_management/presentation/pages/education_content_grid_edit_page.dart';
+import 'package:education_app/features/content_management/data/models/education_content_grid_item_model.dart';
 import 'package:education_app/features/quiz/presentation/pages/quiz_list_page.dart';
 import 'package:education_app/features/quiz/presentation/pages/question_detail_page.dart';
 import 'package:education_app/features/content_management/presentation/pages/education_content_form_page.dart';
@@ -215,6 +219,34 @@ class AppRouter {
                   packageId: extra?['packageId'] as int?,
                   topicTitle: extra?['topicTitle'] as String?,
                   packageTitle: extra?['packageTitle'] as String?,
+                );
+              },
+            ),
+            GoRoute(
+              path: AppRoutes.educationContentsGrid,
+              builder: (context, state) => const EducationContentGridPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.questionsGrid,
+              builder: (context, state) => const QuestionGridPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.educationContentGridEdit,
+              builder: (context, state) {
+                final item = state.extra as EducationContentGridItemModel;
+
+                return EducationContentGridEditPage(item: item);
+              },
+            ),
+            GoRoute(
+              path: AppRoutes.questionGridEdit,
+              builder: (context, state) {
+                final questionId = int.parse(state.pathParameters['id']!);
+                final packageId = state.extra as int;
+
+                return QuestionFormPage(
+                  questionId: questionId,
+                  packageId: packageId,
                 );
               },
             ),

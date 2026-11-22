@@ -108,6 +108,47 @@ class ContentManagementPage extends StatelessWidget {
                 color: colorScheme.secondary,
                 onTap: () => context.go(AppRoutes.createEducationContent),
               ),
+
+              const SizedBox(height: 32),
+              const Divider(),
+              const SizedBox(height: 16),
+              Text(
+                'مدیریت محتوای ثبت‌شده',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'مشاهده، جستجو و ویرایش محتوایی که قبلاً ثبت کرده‌اید.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _ManagementCard(
+                icon: Icons.school_outlined,
+                title: 'مدیریت محتوای آموزشی',
+                description: 'جستجو، مشاهده و ویرایش محتوای آموزشی ثبت‌شده',
+                color: colorScheme.secondary,
+                onTap: () => context.go(AppRoutes.educationContentsGrid),
+              ),
+              const SizedBox(height: 14),
+              _ManagementCard(
+                icon: Icons.quiz_outlined,
+                title: 'مدیریت سؤالات',
+                description: 'جستجو، مشاهده و ویرایش سؤالات ثبت‌شده',
+                color: colorScheme.primary,
+                onTap: () => context.go(AppRoutes.questionsGrid),
+              ),
+              const SizedBox(height: 14),
+              _ManagementCard(
+                icon: Icons.menu_book_outlined,
+                title: 'مدیریت پاسخ‌های تشریحی',
+                description: 'جستجو، مشاهده و ویرایش پاسخ‌های تشریحی',
+                color: colorScheme.tertiary,
+                onTap: () => context.go(AppRoutes.detailedAnswersGrid),
+              ),
               const SizedBox(height: 24),
               Card(
                 child: Padding(
