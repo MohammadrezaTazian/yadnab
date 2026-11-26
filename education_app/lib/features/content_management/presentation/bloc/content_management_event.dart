@@ -107,6 +107,34 @@ class SubmitDetailedAnswerEvent extends ContentManagementEvent {
   List<Object?> get props => [questionId, model, files];
 }
 
+class LoadDetailedAnswerForEditEvent extends ContentManagementEvent {
+  final int questionId;
+  final int detailedAnswerId;
+
+  const LoadDetailedAnswerForEditEvent({
+    required this.questionId,
+    required this.detailedAnswerId,
+  });
+
+  @override
+  List<Object?> get props => [questionId, detailedAnswerId];
+}
+
+class UpdateDetailedAnswerEvent extends ContentManagementEvent {
+  final int detailedAnswerId;
+  final CreateDetailedAnswerModel model;
+  final List<ContentFileUpload> files;
+
+  const UpdateDetailedAnswerEvent({
+    required this.detailedAnswerId,
+    required this.model,
+    this.files = const [],
+  });
+
+  @override
+  List<Object?> get props => [detailedAnswerId, model, files];
+}
+
 class SubmitEducationContentEvent extends ContentManagementEvent {
   final CreateEducationContentModel model;
   final List<ContentFileUpload> files;

@@ -36,7 +36,11 @@ class ContentManagementState extends Equatable {
   final int? editingContentId;
   final int? updatedContentId;
 
+  final int? editingDetailedAnswerId;
+  final int? editingDetailedAnswerQuestionId;
+
   bool get isEditMode => editingContentId != null;
+  bool get isDetailedAnswerEditMode => editingDetailedAnswerId != null;
   final String? errorMessage;
   final String? successMessage;
   final QuestionDetailModel? questionDetail;
@@ -55,6 +59,8 @@ class ContentManagementState extends Equatable {
     this.createdContentId,
     this.editingContentId,
     this.updatedContentId,
+    this.editingDetailedAnswerId,
+    this.editingDetailedAnswerQuestionId,
     this.errorMessage,
     this.successMessage,
     this.questionDetail,
@@ -74,6 +80,9 @@ class ContentManagementState extends Equatable {
     int? createdContentId,
     int? editingContentId,
     int? updatedContentId,
+    int? editingDetailedAnswerId,
+    int? editingDetailedAnswerQuestionId,
+    bool clearEditingDetailedAnswer = false,
     bool clearEditingContentId = false,
     bool clearUpdatedContentId = false,
     String? errorMessage,
@@ -111,6 +120,13 @@ class ContentManagementState extends Equatable {
       updatedContentId: clearUpdatedContentId
           ? null
           : updatedContentId ?? this.updatedContentId,
+      editingDetailedAnswerId: clearEditingDetailedAnswer
+          ? null
+          : editingDetailedAnswerId ?? this.editingDetailedAnswerId,
+      editingDetailedAnswerQuestionId: clearEditingDetailedAnswer
+          ? null
+          : editingDetailedAnswerQuestionId ??
+                this.editingDetailedAnswerQuestionId,
       errorMessage: errorMessage,
       successMessage: successMessage,
       questionDetail: clearQuestionDetail
@@ -134,6 +150,8 @@ class ContentManagementState extends Equatable {
     createdContentId,
     editingContentId,
     updatedContentId,
+    editingDetailedAnswerId,
+    editingDetailedAnswerQuestionId,
     errorMessage,
     successMessage,
     questionDetail,

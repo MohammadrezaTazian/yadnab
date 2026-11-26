@@ -1,5 +1,6 @@
 import 'package:education_app/features/content_blocks/data/models/content_block_model.dart';
 import 'package:education_app/features/content_blocks/data/models/content_image_model.dart';
+import 'package:education_app/features/content_management/data/models/detailed_answer_detail_model.dart';
 
 class QuestionDetailModel {
   final int id;
@@ -12,6 +13,7 @@ class QuestionDetailModel {
   final int correctOption;
   final List<ContentImageModel> questionImages;
   final List<ContentBlockModel> blocks;
+  final List<DetailedAnswerDetailModel> detailedAnswers;
   final String? questionDesigner;
   final int questionYear;
   final int difficultyLevelId;
@@ -28,6 +30,7 @@ class QuestionDetailModel {
     required this.correctOption,
     this.questionImages = const [],
     this.blocks = const [],
+    this.detailedAnswers = const [],
     this.questionDesigner,
     required this.questionYear,
     required this.difficultyLevelId,
@@ -54,6 +57,13 @@ class QuestionDetailModel {
       blocks: (json['blocks'] as List<dynamic>? ?? [])
           .map(
             (item) => ContentBlockModel.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList(),
+      detailedAnswers: (json['detailedAnswers'] as List<dynamic>? ?? [])
+          .map(
+            (item) => DetailedAnswerDetailModel.fromJson(
               Map<String, dynamic>.from(item as Map),
             ),
           )

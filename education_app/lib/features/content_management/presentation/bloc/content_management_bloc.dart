@@ -28,6 +28,8 @@ class ContentManagementBloc
     on<UpdateQuestionEvent>(_onUpdateQuestion);
     on<LoadQuestionForEditEvent>(_onLoadQuestionForEdit);
     on<SubmitDetailedAnswerEvent>(_onSubmitDetailedAnswer);
+    on<LoadDetailedAnswerForEditEvent>(_onLoadDetailedAnswerForEdit);
+    on<UpdateDetailedAnswerEvent>(_onUpdateDetailedAnswer);
     on<SubmitEducationContentEvent>(_onSubmitEducationContent);
     on<InitializeEducationContentEditEvent>(_onInitializeEducationContentEdit);
     on<UpdateEducationContentEvent>(_onUpdateEducationContent);
@@ -305,6 +307,112 @@ class ContentManagementBloc
     );
   }
 
+  Future<void> _onLoadDetailedAnswerForEdit(
+    LoadDetailedAnswerForEditEvent event,
+    Emitter<ContentManagementState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: ContentManagementStatus.loading,
+        clearQuestionDetail: true,
+        clearEditingContentId: true,
+        clearEditingDetailedAnswer: true,
+        clearUpdatedContentId: true,
+        clearCreatedContentId: true,
+        clearSelectedTopic: true,
+        clearSelectedEntity: true,
+        blocks: const [],
+        images: const [],
+        files: const [],
+        searchResults: const [],
+      ),
+    );
+
+    final result = await repository.getQuestionById(event.questionId);
+
+    result.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.error,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+      (question) {
+        final matchingAnswers = question.detailedAnswers
+            .where((answer) => answer.id == event.detailedAnswerId)
+            .toList();
+
+        if (matchingAnswers.isEmpty) {
+          emit(
+            state.copyWith(
+              status: ContentManagementStatus.error,
+              errorMessage: 'پاسخ تشریحی موردنظر برای این سؤال پیدا نشد.',
+            ),
+          );
+          return;
+        }
+
+        final answer = matchingAnswers.first;
+
+        final orderedBlocks = [...answer.blocks]
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+        final blocks = orderedBlocks.map((block) {
+          String? imageUrl;
+
+          if (block.blockType == 'image' && block.contentImageId != null) {
+            final matchingImages = answer.answerImages
+                .where((image) => image.id == block.contentImageId)
+                .toList();
+
+            if (matchingImages.isNotEmpty) {
+              imageUrl = matchingImages.first.imageUrl;
+            }
+          }
+
+          return ContentBlockInputModel(
+            blockType: block.blockType,
+            displayOrder: block.displayOrder,
+            textContent: block.textContent,
+            contentImageId: block.contentImageId,
+            imageUrl: imageUrl,
+            mediaUrl: block.mediaUrl,
+          );
+        }).toList();
+
+        final orderedImages = [...answer.answerImages]
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+        final images = orderedImages.map((image) {
+          return ContentImageInputModel(
+            contentImageId: image.id,
+            altText: image.altText,
+            displayOrder: image.displayOrder,
+            imageTypeId: image.imageTypeId,
+          );
+        }).toList();
+
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.ready,
+            questionDetail: question,
+            selectedTopicId: question.topicId,
+            blocks: blocks,
+            images: images,
+            files: const [],
+            editingDetailedAnswerId: answer.id,
+            editingDetailedAnswerQuestionId: question.id,
+            clearSelectedEntity: true,
+            clearUpdatedContentId: true,
+            clearCreatedContentId: true,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _onSubmitDetailedAnswer(
     SubmitDetailedAnswerEvent event,
     Emitter<ContentManagementState> emit,
@@ -331,6 +439,40 @@ class ContentManagementBloc
           successMessage: 'پاسخ تشریحی با موفقیت ثبت شد.',
         ),
       ),
+    );
+  }
+
+  Future<void> _onUpdateDetailedAnswer(
+    UpdateDetailedAnswerEvent event,
+    Emitter<ContentManagementState> emit,
+  ) async {
+    emit(state.copyWith(status: ContentManagementStatus.submitting));
+
+    final data = event.model.toJson()..remove('questionId');
+
+    final result = await repository.updateDetailedAnswer(
+      event.detailedAnswerId,
+      data,
+      event.files,
+    );
+
+    result.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.error,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+      (_) {
+        emit(
+          state.copyWith(
+            status: ContentManagementStatus.success,
+            successMessage: 'پاسخ تشریحی با موفقیت به‌روزرسانی شد.',
+          ),
+        );
+      },
     );
   }
 

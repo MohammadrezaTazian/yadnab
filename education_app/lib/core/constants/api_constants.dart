@@ -35,6 +35,9 @@ class ApiConstants {
   static const String educationContentsGrid =
       '/ContentManagement/education-contents/grid';
   static const String questionsGrid = '/ContentManagement/questions/grid';
+  static const String detailedAnswersGrid =
+      '/ContentManagement/detailed-answers/grid';
+
   // Update content endpoints
   static String updateQuestion(int questionId) =>
       '/ContentManagement/questions/$questionId';

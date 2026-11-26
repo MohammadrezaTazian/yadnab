@@ -6,17 +6,24 @@ import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 
 import 'package:education_app/features/content_management/data/models/create_detailed_answer_model.dart';
-import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
+import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_event.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_state.dart';
 import 'package:education_app/features/content_management/presentation/widgets/content_block_editor.dart';
 
 class DetailedAnswerFormPage extends StatefulWidget {
-  const DetailedAnswerFormPage({super.key});
+  final int? questionId;
+  final int? detailedAnswerId;
+
+  const DetailedAnswerFormPage({
+    super.key,
+    this.questionId,
+    this.detailedAnswerId,
+  });
 
   @override
-  State<DetailedAnswerFormPage> createState() =>
-      _DetailedAnswerFormPageState();
+  State<DetailedAnswerFormPage> createState() => _DetailedAnswerFormPageState();
 }
 
 class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
@@ -29,6 +36,30 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
 
   bool _hasSearched = false;
   bool _isChangingQuestion = false;
+
+  bool _isEditDataInitialized = false;
+
+  bool get _isEditMode => widget.detailedAnswerId != null;
+  @override
+  void initState() {
+    super.initState();
+
+    if (_isEditMode) {
+      final questionId = widget.questionId;
+      final detailedAnswerId = widget.detailedAnswerId;
+
+      if (questionId == null || detailedAnswerId == null) {
+        return;
+      }
+
+      context.read<ContentManagementBloc>().add(
+        LoadDetailedAnswerForEditEvent(
+          questionId: questionId,
+          detailedAnswerId: detailedAnswerId,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -51,17 +82,12 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
     });
 
     context.read<ContentManagementBloc>().add(
-      SearchContentEntitiesEvent(
-        _questionEntityTypeId,
-        searchText: searchText,
-      ),
+      SearchContentEntitiesEvent(_questionEntityTypeId, searchText: searchText),
     );
   }
 
   void _selectQuestion(EntitySearchResultModel entity) {
-    context.read<ContentManagementBloc>().add(
-      SelectContentEntityEvent(entity),
-    );
+    context.read<ContentManagementBloc>().add(SelectContentEntityEvent(entity));
 
     setState(() {
       _isChangingQuestion = false;
@@ -95,6 +121,10 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
   }
 
   bool _hasInvalidBlock(ContentManagementState state) {
+    final imageBlocks = state.blocks
+        .where((block) => block.blockType == 'image')
+        .toList();
+
     for (final block in state.blocks) {
       if (block.blockType == 'text' || block.blockType == 'latex') {
         if (!(block.textContent?.trim().isNotEmpty ?? false)) {
@@ -105,12 +135,22 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
           return true;
         }
       } else if (block.blockType == 'image') {
+        final isExistingImage =
+            block.contentImageId != null &&
+            (block.imageUrl?.trim().isNotEmpty ?? false) &&
+            state.images.any(
+              (image) => image.contentImageId == block.contentImageId,
+            );
+
         final fileKey = block.fileKey;
 
-        if (fileKey == null ||
-            fileKey.trim().isEmpty ||
-            !state.images.any((image) => image.fileKey == fileKey) ||
-            !state.files.any((file) => file.fileKey == fileKey)) {
+        final isNewImage =
+            fileKey != null &&
+            fileKey.trim().isNotEmpty &&
+            state.images.any((image) => image.fileKey == fileKey) &&
+            state.files.any((file) => file.fileKey == fileKey);
+
+        if (!isExistingImage && !isNewImage) {
           return true;
         }
       } else {
@@ -118,26 +158,29 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
       }
     }
 
-    final imageBlockKeys = state.blocks
-        .where((block) => block.blockType == 'image')
-        .map((block) => block.fileKey)
-        .whereType<String>()
-        .toSet();
+    if (imageBlocks.length != state.images.length) {
+      return true;
+    }
 
-    final imageMetadataKeys = state.images
-        .map((image) => image.fileKey)
-        .toSet();
+    for (final image in state.images) {
+      final hasMatchingBlock = imageBlocks.any((block) {
+        if (image.contentImageId != null) {
+          return block.contentImageId == image.contentImageId;
+        }
 
-    final uploadedFileKeys = state.files
-        .map((file) => file.fileKey)
-        .toSet();
+        if (image.fileKey != null) {
+          return block.fileKey == image.fileKey;
+        }
 
-    return imageBlockKeys.length !=
-            state.blocks.where((block) => block.blockType == 'image').length ||
-        imageBlockKeys.length != state.images.length ||
-        imageBlockKeys.length != state.files.length ||
-        !imageBlockKeys.containsAll(imageMetadataKeys) ||
-        !imageBlockKeys.containsAll(uploadedFileKeys);
+        return false;
+      });
+
+      if (!hasMatchingBlock) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   void _submit(ContentManagementState state) {
@@ -149,8 +192,17 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
       return;
     }
 
-    if (state.selectedEntity == null || _isChangingQuestion) {
+    final questionId = _isEditMode
+        ? state.editingDetailedAnswerQuestionId
+        : state.selectedEntity?.id;
+
+    if (questionId == null || (!_isEditMode && _isChangingQuestion)) {
       _showMessage('لطفاً سؤال موردنظر را انتخاب کنید.');
+      return;
+    }
+
+    if (_isEditMode && !state.isDetailedAnswerEditMode) {
+      _showMessage('اطلاعات پاسخ هنوز بارگذاری نشده است.');
       return;
     }
 
@@ -173,7 +225,7 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
     }
 
     final model = CreateDetailedAnswerModel(
-      questionId: state.selectedEntity!.id,
+      questionId: questionId,
       answerText: _buildAnswerText(state),
       answerAuthor: _authorController.text.trim().isEmpty
           ? null
@@ -183,13 +235,23 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
       blocks: state.blocks,
     );
 
-    context.read<ContentManagementBloc>().add(
-      SubmitDetailedAnswerEvent(
-        questionId: state.selectedEntity!.id,
-        model: model,
-        files: state.files,
-      ),
-    );
+    if (_isEditMode) {
+      context.read<ContentManagementBloc>().add(
+        UpdateDetailedAnswerEvent(
+          detailedAnswerId: widget.detailedAnswerId!,
+          model: model,
+          files: state.files,
+        ),
+      );
+    } else {
+      context.read<ContentManagementBloc>().add(
+        SubmitDetailedAnswerEvent(
+          questionId: questionId,
+          model: model,
+          files: state.files,
+        ),
+      );
+    }
   }
 
   void _clearForm() {
@@ -215,7 +277,27 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<ContentManagementBloc, ContentManagementState>(
       listener: (context, state) {
+        final answers = state.questionDetail?.detailedAnswers
+            .where((item) => item.id == widget.detailedAnswerId)
+            .toList();
+
+        if (answers != null && answers.isNotEmpty) {
+          final answer = answers.first;
+
+          _authorController.text = answer.answerAuthor ?? '';
+          _yearController.text = answer.answerYear == 0
+              ? ''
+              : answer.answerYear.toString();
+
+          _isEditDataInitialized = true;
+        }
         if (state.status == ContentManagementStatus.success) {
+          if (_isEditMode) {
+            _showMessage('پاسخ تشریحی با موفقیت به‌روزرسانی شد.');
+            context.pop(true);
+            return;
+          }
+
           final id = state.createdContentId;
 
           _showMessage(
@@ -232,24 +314,28 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
         }
 
         if (state.status == ContentManagementStatus.error) {
-          _showMessage(
-            state.errorMessage ?? 'خطا در انجام عملیات.',
-          );
+          _showMessage(state.errorMessage ?? 'خطا در انجام عملیات.');
         }
       },
       builder: (context, state) {
-        final isSubmitting =
-            state.status == ContentManagementStatus.submitting;
+        final isSubmitting = state.status == ContentManagementStatus.submitting;
+        final isLoadingEdit =
+            _isEditMode &&
+            (state.status == ContentManagementStatus.loading ||
+                !_isEditDataInitialized);
 
-        final isSearching =
-            state.status == ContentManagementStatus.searching;
+        final isSearching = state.status == ContentManagementStatus.searching;
 
         final selectedQuestion = state.selectedEntity;
+        final questionDetail = state.questionDetail;
+        final hasQuestion = _isEditMode
+            ? questionDetail != null
+            : selectedQuestion != null;
 
         return Scaffold(
           appBar: AppBar(
             centerTitle: true,
-            title: const Text('ثبت پاسخ تشریحی'),
+            title: Text(_isEditMode ? 'ویرایش پاسخ تشریحی' : 'ثبت پاسخ تشریحی'),
             leading: BackButton(
               onPressed: () {
                 if (context.canPop()) {
@@ -268,13 +354,10 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildSectionTitle(
-                      '۱. انتخاب سؤال',
-                      Icons.help_outline,
-                    ),
+                    _buildSectionTitle('۱. انتخاب سؤال', Icons.help_outline),
                     const SizedBox(height: 12),
 
-                    if (selectedQuestion != null) ...[
+                    if (hasQuestion) ...[
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -294,29 +377,34 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
                                 ],
                               ),
                               const SizedBox(height: 12),
-                              Text(selectedQuestion.title),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: isSubmitting
-                                    ? null
-                                    : () {
-                                        setState(() {
-                                          _isChangingQuestion = true;
-                                          _hasSearched = false;
-                                          _searchController.clear();
-                                        });
-                                      },
-                                icon: const Icon(Icons.swap_horiz),
-                                label: const Text('تغییر سؤال'),
+                              Text(
+                                _isEditMode
+                                    ? questionDetail!.questionText
+                                    : selectedQuestion!.title,
                               ),
+                              const SizedBox(height: 12),
+                              if (!_isEditMode)
+                                OutlinedButton.icon(
+                                  onPressed: isSubmitting
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _isChangingQuestion = true;
+                                            _hasSearched = false;
+                                            _searchController.clear();
+                                          });
+                                        },
+                                  icon: const Icon(Icons.swap_horiz),
+                                  label: const Text('تغییر سؤال'),
+                                ),
                             ],
                           ),
                         ),
                       ),
                     ],
 
-                    if (selectedQuestion == null ||
-                        _isChangingQuestion) ...[
+                    if (!_isEditMode &&
+                        (selectedQuestion == null || _isChangingQuestion)) ...[
                       if (_isChangingQuestion) ...[
                         Align(
                           alignment: Alignment.centerLeft,
@@ -376,9 +464,7 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
                           child: Column(
                             children: state.searchResults.map((entity) {
                               return ListTile(
-                                leading: const Icon(
-                                  Icons.help_outline,
-                                ),
+                                leading: const Icon(Icons.help_outline),
                                 title: Text(entity.title),
                                 trailing: const Icon(
                                   Icons.arrow_forward_ios,
@@ -395,20 +481,14 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
 
                     const SizedBox(height: 28),
 
-                    _buildSectionTitle(
-                      '۲. محتوای پاسخ',
-                      Icons.edit_note,
-                    ),
+                    _buildSectionTitle('۲. محتوای پاسخ', Icons.edit_note),
                     const SizedBox(height: 12),
 
                     const ContentBlockEditor(),
 
                     const SizedBox(height: 28),
 
-                    _buildSectionTitle(
-                      '۳. مشخصات پاسخ',
-                      Icons.info_outline,
-                    ),
+                    _buildSectionTitle('۳. مشخصات پاسخ', Icons.info_outline),
                     const SizedBox(height: 12),
 
                     TextFormField(
@@ -434,22 +514,26 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
                     const SizedBox(height: 32),
 
                     FilledButton.icon(
-                      onPressed: isSubmitting
+                      onPressed: isSubmitting || isLoadingEdit
                           ? null
                           : () => _submit(state),
                       icon: isSubmitting
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(
-                        isSubmitting
-                            ? 'در حال ثبت پاسخ...'
-                            : 'ثبت پاسخ تشریحی',
+                        isLoadingEdit
+                            ? 'در حال بارگذاری پاسخ...'
+                            : isSubmitting
+                            ? (_isEditMode
+                                  ? 'در حال به‌روزرسانی پاسخ...'
+                                  : 'در حال ثبت پاسخ...')
+                            : (_isEditMode
+                                  ? 'به‌روزرسانی پاسخ تشریحی'
+                                  : 'ثبت پاسخ تشریحی'),
                       ),
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -472,10 +556,7 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
       children: [
         Icon(icon),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
       ],
     );
   }

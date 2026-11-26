@@ -32,6 +32,9 @@ import 'package:education_app/features/content_management/data/datasources/quest
 import 'package:education_app/features/content_management/data/repositories/question_grid_repository_impl.dart';
 import 'package:education_app/features/content_management/presentation/bloc/question_grid/question_grid_bloc.dart';
 import 'package:education_app/features/comment/data/repositories/comment_repository_impl.dart';
+import 'package:education_app/features/content_management/data/datasources/detailed_answer_grid_remote_data_source.dart';
+import 'package:education_app/features/content_management/data/repositories/detailed_answer_grid_repository_impl.dart';
+import 'package:education_app/features/content_management/presentation/bloc/detailed_answer_grid/detailed_answer_grid_bloc.dart';
 import 'package:education_app/features/comment/domain/repositories/comment_repository.dart';
 import 'package:education_app/features/comment/domain/usecases/get_comments.dart';
 import 'package:education_app/features/comment/domain/usecases/add_comment.dart';
@@ -212,6 +215,17 @@ Future<void> setupDependencyInjection() async {
   );
 
   getIt.registerFactory(() => QuestionGridBloc(repository: getIt()));
+  // Detailed Answer Grid
+  getIt.registerLazySingleton<DetailedAnswerGridRemoteDataSource>(
+    () =>
+        DetailedAnswerGridRemoteDataSourceImpl(client: getIt<DioClient>().dio),
+  );
+
+  getIt.registerLazySingleton<DetailedAnswerGridRepository>(
+    () => DetailedAnswerGridRepositoryImpl(getIt()),
+  );
+
+  getIt.registerFactory(() => DetailedAnswerGridBloc(repository: getIt()));
   // Home Feature
   getIt.registerFactory(() => HomeBloc(apiService: getIt()));
 }

@@ -1,5 +1,6 @@
 import 'package:education_app/features/content_management/presentation/pages/education_content_grid_page.dart';
 import 'package:education_app/features/content_management/presentation/pages/question_grid_page.dart';
+import 'package:education_app/features/content_management/presentation/pages/detailed_answer_grid_page.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_bloc.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_event.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_state.dart';
@@ -201,7 +202,17 @@ class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.createDetailedAnswer,
-              builder: (context, state) => const DetailedAnswerFormPage(),
+              builder: (context, state) {
+                final extra = state.extra is Map<String, dynamic>
+                    ? state.extra as Map<String, dynamic>
+                    : null;
+
+                return DetailedAnswerFormPage(
+                  questionId: (extra?['questionId'] as num?)?.toInt(),
+                  detailedAnswerId: (extra?['detailedAnswerId'] as num?)
+                      ?.toInt(),
+                );
+              },
             ),
             GoRoute(
               path: AppRoutes.createEducationContent,
@@ -229,6 +240,10 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.questionsGrid,
               builder: (context, state) => const QuestionGridPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.detailedAnswersGrid,
+              builder: (context, state) => const DetailedAnswerGridPage(),
             ),
             GoRoute(
               path: AppRoutes.educationContentGridEdit,
