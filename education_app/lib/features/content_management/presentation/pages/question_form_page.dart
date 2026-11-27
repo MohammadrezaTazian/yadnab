@@ -1,5 +1,6 @@
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/question_detail_model.dart';
@@ -37,6 +38,14 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
   int _correctOption = 1;
   int? _selectedDifficultyLevelId;
   bool _isFormInitialized = false;
+  void _goBack(BuildContext context) {
+    if (widget.isEditMode) {
+      context.go(AppRoutes.questionsGrid);
+    } else {
+      context.go(AppRoutes.contentManagement);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -264,180 +273,185 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       builder: (context, state) {
         final isSubmitting = state.status == ContentManagementStatus.submitting;
 
-        return Scaffold(
-          appBar: AppBar(
-            centerTitle: true,
-            title: Text(widget.isEditMode ? 'ویرایش سؤال' : 'ثبت سؤال'),
-            leading: BackButton(
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.contentManagement);
-                }
-              },
+        return PopScope(
+          canPop: defaultTargetPlatform != TargetPlatform.android,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+              _goBack(context);
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: Text(widget.isEditMode ? 'ویرایش سؤال' : 'ثبت سؤال'),
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => _goBack(context),
+              ),
             ),
-          ),
-          body: SafeArea(
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildSectionTitle(
-                      '۱. انتخاب مبحث',
-                      Icons.account_tree_outlined,
-                    ),
-                    const SizedBox(height: 12),
-                    const TopicSelector(),
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۲. محتوای سؤال', Icons.edit_note),
-                    const SizedBox(height: 12),
-                    const ContentBlockEditor(),
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۳. گزینه‌های سؤال', Icons.list_alt),
-                    const SizedBox(height: 12),
-
-                    _buildOptionField(
-                      controller: _option1Controller,
-                      label: 'گزینه اول',
-                    ),
-                    const SizedBox(height: 12),
-
-                    _buildOptionField(
-                      controller: _option2Controller,
-                      label: 'گزینه دوم',
-                    ),
-                    const SizedBox(height: 12),
-
-                    _buildOptionField(
-                      controller: _option3Controller,
-                      label: 'گزینه سوم',
-                    ),
-                    const SizedBox(height: 12),
-
-                    _buildOptionField(
-                      controller: _option4Controller,
-                      label: 'گزینه چهارم',
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    _buildSectionTitle(
-                      '۴. گزینه صحیح',
-                      Icons.check_circle_outline,
-                    ),
-                    const SizedBox(height: 8),
-
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: List.generate(4, (index) {
-                        final optionNumber = index + 1;
-
-                        return ChoiceChip(
-                          label: Text('گزینه $optionNumber'),
-                          selected: _correctOption == optionNumber,
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() {
-                                _correctOption = optionNumber;
-                              });
-                            }
-                          },
-                        );
-                      }),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۵. مشخصات سؤال', Icons.info_outline),
-                    const SizedBox(height: 12),
-
-                    DropdownButtonFormField<int>(
-                      key: ValueKey(
-                        'difficulty-${state.difficultyLevels.length}-$_selectedDifficultyLevelId',
+            body: SafeArea(
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSectionTitle(
+                        '۱. انتخاب مبحث',
+                        Icons.account_tree_outlined,
                       ),
-                      initialValue: _selectedDifficultyLevelId,
-                      decoration: const InputDecoration(
-                        labelText: 'سطح دشواری',
-                        border: OutlineInputBorder(),
+                      const SizedBox(height: 12),
+                      const TopicSelector(),
+
+                      const SizedBox(height: 28),
+
+                      _buildSectionTitle('۲. محتوای سؤال', Icons.edit_note),
+                      const SizedBox(height: 12),
+                      const ContentBlockEditor(),
+
+                      const SizedBox(height: 28),
+
+                      _buildSectionTitle('۳. گزینه‌های سؤال', Icons.list_alt),
+                      const SizedBox(height: 12),
+
+                      _buildOptionField(
+                        controller: _option1Controller,
+                        label: 'گزینه اول',
                       ),
-                      items: state.difficultyLevels.map((level) {
-                        return DropdownMenuItem<int>(
-                          value: level.id,
-                          child: Text(level.name),
-                        );
-                      }).toList(),
-                      onChanged: isSubmitting
-                          ? null
-                          : (value) {
-                              setState(() {
-                                _selectedDifficultyLevelId = value;
-                              });
+                      const SizedBox(height: 12),
+
+                      _buildOptionField(
+                        controller: _option2Controller,
+                        label: 'گزینه دوم',
+                      ),
+                      const SizedBox(height: 12),
+
+                      _buildOptionField(
+                        controller: _option3Controller,
+                        label: 'گزینه سوم',
+                      ),
+                      const SizedBox(height: 12),
+
+                      _buildOptionField(
+                        controller: _option4Controller,
+                        label: 'گزینه چهارم',
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _buildSectionTitle(
+                        '۴. گزینه صحیح',
+                        Icons.check_circle_outline,
+                      ),
+                      const SizedBox(height: 8),
+
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: List.generate(4, (index) {
+                          final optionNumber = index + 1;
+
+                          return ChoiceChip(
+                            label: Text('گزینه $optionNumber'),
+                            selected: _correctOption == optionNumber,
+                            onSelected: (selected) {
+                              if (selected) {
+                                setState(() {
+                                  _correctOption = optionNumber;
+                                });
+                              }
                             },
-                      validator: (value) {
-                        if (value == null) {
-                          return 'سطح دشواری را انتخاب کنید.';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextFormField(
-                      controller: _designerController,
-                      decoration: const InputDecoration(
-                        labelText: 'طراح سؤال (اختیاری)',
-                        border: OutlineInputBorder(),
+                          );
+                        }),
                       ),
-                    ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 28),
 
-                    TextFormField(
-                      controller: _yearController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'سال سؤال (اختیاری)',
-                        border: OutlineInputBorder(),
+                      _buildSectionTitle('۵. مشخصات سؤال', Icons.info_outline),
+                      const SizedBox(height: 12),
+
+                      DropdownButtonFormField<int>(
+                        key: ValueKey(
+                          'difficulty-${state.difficultyLevels.length}-$_selectedDifficultyLevelId',
+                        ),
+                        initialValue: _selectedDifficultyLevelId,
+                        decoration: const InputDecoration(
+                          labelText: 'سطح دشواری',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: state.difficultyLevels.map((level) {
+                          return DropdownMenuItem<int>(
+                            value: level.id,
+                            child: Text(level.name),
+                          );
+                        }).toList(),
+                        onChanged: isSubmitting
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _selectedDifficultyLevelId = value;
+                                });
+                              },
+                        validator: (value) {
+                          if (value == null) {
+                            return 'سطح دشواری را انتخاب کنید.';
+                          }
+                          return null;
+                        },
                       ),
-                    ),
 
-                    const SizedBox(height: 32),
+                      const SizedBox(height: 12),
 
-                    FilledButton.icon(
-                      onPressed: isSubmitting ? null : () => _submit(state),
-                      icon: isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.save_outlined),
-                      label: Text(
-                        isSubmitting
-                            ? (widget.isEditMode
-                                  ? 'در حال به‌روزرسانی سؤال...'
-                                  : 'در حال ثبت سؤال...')
-                            : (widget.isEditMode
-                                  ? 'به‌روزرسانی سؤال'
-                                  : 'ثبت سؤال'),
+                      TextFormField(
+                        controller: _designerController,
+                        decoration: const InputDecoration(
+                          labelText: 'طراح سؤال (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                    ),
 
-                    const SizedBox(height: 24),
-                  ],
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: _yearController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'سال سؤال (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      FilledButton.icon(
+                        onPressed: isSubmitting ? null : () => _submit(state),
+                        icon: isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(
+                          isSubmitting
+                              ? (widget.isEditMode
+                                    ? 'در حال به‌روزرسانی سؤال...'
+                                    : 'در حال ثبت سؤال...')
+                              : (widget.isEditMode
+                                    ? 'به‌روزرسانی سؤال'
+                                    : 'ثبت سؤال'),
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
             ),

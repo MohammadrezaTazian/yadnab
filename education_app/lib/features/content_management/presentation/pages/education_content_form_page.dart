@@ -1,5 +1,6 @@
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,13 @@ class _EducationContentFormPageState extends State<EducationContentFormPage> {
 
   final _titleController = TextEditingController();
   final _teacherController = TextEditingController();
+  void _goBack(BuildContext context) {
+    if (widget.returnToGrid) {
+      context.go(AppRoutes.educationContentsGrid);
+    } else {
+      context.go(AppRoutes.contentManagement);
+    }
+  }
 
   @override
   void initState() {
@@ -312,107 +320,112 @@ class _EducationContentFormPageState extends State<EducationContentFormPage> {
         final isSubmitting = state.status == ContentManagementStatus.submitting;
         final isEditMode = state.isEditMode;
 
-        return Scaffold(
-          appBar: AppBar(
-            centerTitle: true,
-            title: Text(
-              isEditMode ? 'ویرایش محتوای آموزشی' : 'ثبت محتوای آموزشی',
+        return PopScope(
+          canPop: defaultTargetPlatform != TargetPlatform.android,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+              _goBack(context);
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: Text(
+                isEditMode ? 'ویرایش محتوای آموزشی' : 'ثبت محتوای آموزشی',
+              ),
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => _goBack(context),
+              ),
             ),
-            leading: BackButton(
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.contentManagement);
-                }
-              },
-            ),
-          ),
-          body: SafeArea(
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildSectionTitle(
-                      '۱. انتخاب مبحث',
-                      Icons.account_tree_outlined,
-                    ),
-                    const SizedBox(height: 12),
-
-                    const TopicSelector(),
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۲. اطلاعات درس', Icons.info_outline),
-                    const SizedBox(height: 12),
-
-                    TextFormField(
-                      controller: _titleController,
-                      textDirection: TextDirection.rtl,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'عنوان درس',
-                        hintText: 'عنوان محتوای آموزشی را وارد کنید',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.title),
+            body: SafeArea(
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSectionTitle(
+                        '۱. انتخاب مبحث',
+                        Icons.account_tree_outlined,
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'عنوان درس را وارد کنید.';
-                        }
-                        return null;
-                      },
-                    ),
+                      const SizedBox(height: 12),
 
-                    const SizedBox(height: 12),
+                      const TopicSelector(),
 
-                    TextFormField(
-                      controller: _teacherController,
-                      textDirection: TextDirection.rtl,
-                      decoration: const InputDecoration(
-                        labelText: 'نام مدرس (اختیاری)',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.person_outline),
+                      const SizedBox(height: 28),
+
+                      _buildSectionTitle('۲. اطلاعات درس', Icons.info_outline),
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: _titleController,
+                        textDirection: TextDirection.rtl,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'عنوان درس',
+                          hintText: 'عنوان محتوای آموزشی را وارد کنید',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.title),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'عنوان درس را وارد کنید.';
+                          }
+                          return null;
+                        },
                       ),
-                    ),
 
-                    const SizedBox(height: 28),
+                      const SizedBox(height: 12),
 
-                    _buildSectionTitle('۳. محتوای درس', Icons.edit_note),
-                    const SizedBox(height: 12),
-
-                    const ContentBlockEditor(),
-
-                    const SizedBox(height: 32),
-
-                    FilledButton.icon(
-                      onPressed: isSubmitting ? null : () => _submit(state),
-                      icon: isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.save_outlined),
-                      label: Text(
-                        isSubmitting
-                            ? (isEditMode
-                                  ? 'در حال ذخیره تغییرات...'
-                                  : 'در حال ثبت محتوای آموزشی...')
-                            : (isEditMode
-                                  ? 'ذخیره تغییرات'
-                                  : 'ثبت محتوای آموزشی'),
+                      TextFormField(
+                        controller: _teacherController,
+                        textDirection: TextDirection.rtl,
+                        decoration: const InputDecoration(
+                          labelText: 'نام مدرس (اختیاری)',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
                       ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                    ),
 
-                    const SizedBox(height: 24),
-                  ],
+                      const SizedBox(height: 28),
+
+                      _buildSectionTitle('۳. محتوای درس', Icons.edit_note),
+                      const SizedBox(height: 12),
+
+                      const ContentBlockEditor(),
+
+                      const SizedBox(height: 32),
+
+                      FilledButton.icon(
+                        onPressed: isSubmitting ? null : () => _submit(state),
+                        icon: isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(
+                          isSubmitting
+                              ? (isEditMode
+                                    ? 'در حال ذخیره تغییرات...'
+                                    : 'در حال ثبت محتوای آموزشی...')
+                              : (isEditMode
+                                    ? 'ذخیره تغییرات'
+                                    : 'ثبت محتوای آموزشی'),
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
             ),

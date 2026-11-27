@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pluto_grid/pluto_grid.dart';
 import 'package:go_router/go_router.dart';
@@ -257,76 +258,90 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('مدیریت سؤالات')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'جست‌وجو در بسته، مبحث، متن سؤال و طراح',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: IconButton(
-                        tooltip: 'پاک کردن جست‌وجو',
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _applySearch();
-                        },
+    return PopScope(
+      canPop: defaultTargetPlatform != TargetPlatform.android,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+          context.go(AppRoutes.contentManagement);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.go(AppRoutes.contentManagement),
+          ),
+          title: const Text('مدیریت سؤالات'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'جست‌وجو در بسته، مبحث، متن سؤال و طراح',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: IconButton(
+                          tooltip: 'پاک کردن جست‌وجو',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            _applySearch();
+                          },
+                        ),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
                       ),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
+                      onSubmitted: (_) => _applySearch(),
                     ),
-                    onSubmitted: (_) => _applySearch(),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  tooltip: 'جست‌وجو',
-                  onPressed: _applySearch,
-                  icon: const Icon(Icons.search),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'بارگذاری مجدد',
-                  onPressed: _refreshGrid,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Directionality(
-                textDirection: TextDirection.rtl,
-                child: PlutoGrid(
-                  key: ValueKey(_gridVersion),
-                  columns: _buildColumns(),
-                  rows: <PlutoRow>[],
-                  mode: PlutoGridMode.readOnly,
-                  onLoaded: (event) {
-                    event.stateManager.setShowColumnFilter(false);
-                  },
-                  createFooter: (stateManager) {
-                    return PlutoLazyPagination(
-                      stateManager: stateManager,
-                      fetch: _fetchPage,
-                      pageSizeToMove: 1,
-                    );
-                  },
-                  configuration: const PlutoGridConfiguration(
-                    enableMoveDownAfterSelecting: false,
-                    enableMoveHorizontalInEditing: false,
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'جست‌وجو',
+                    onPressed: _applySearch,
+                    icon: const Icon(Icons.search),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'بارگذاری مجدد',
+                    onPressed: _refreshGrid,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: PlutoGrid(
+                    key: ValueKey(_gridVersion),
+                    columns: _buildColumns(),
+                    rows: <PlutoRow>[],
+                    mode: PlutoGridMode.readOnly,
+                    onLoaded: (event) {
+                      event.stateManager.setShowColumnFilter(false);
+                    },
+                    createFooter: (stateManager) {
+                      return PlutoLazyPagination(
+                        stateManager: stateManager,
+                        fetch: _fetchPage,
+                        pageSizeToMove: 1,
+                      );
+                    },
+                    configuration: const PlutoGridConfiguration(
+                      enableMoveDownAfterSelecting: false,
+                      enableMoveHorizontalInEditing: false,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

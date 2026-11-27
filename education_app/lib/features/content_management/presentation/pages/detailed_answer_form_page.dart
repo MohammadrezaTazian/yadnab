@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -40,6 +41,14 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
   bool _isEditDataInitialized = false;
 
   bool get _isEditMode => widget.detailedAnswerId != null;
+  void _goBack(BuildContext context) {
+    if (_isEditMode) {
+      context.go(AppRoutes.detailedAnswersGrid);
+    } else {
+      context.go(AppRoutes.contentManagement);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -332,216 +341,224 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
             ? questionDetail != null
             : selectedQuestion != null;
 
-        return Scaffold(
-          appBar: AppBar(
-            centerTitle: true,
-            title: Text(_isEditMode ? 'ویرایش پاسخ تشریحی' : 'ثبت پاسخ تشریحی'),
-            leading: BackButton(
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.contentManagement);
-                }
-              },
+        return PopScope(
+          canPop: defaultTargetPlatform != TargetPlatform.android,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+              _goBack(context);
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: Text(
+                _isEditMode ? 'ویرایش پاسخ تشریحی' : 'ثبت پاسخ تشریحی',
+              ),
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => _goBack(context),
+              ),
             ),
-          ),
-          body: SafeArea(
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildSectionTitle('۱. انتخاب سؤال', Icons.help_outline),
-                    const SizedBox(height: 12),
+            body: SafeArea(
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSectionTitle('۱. انتخاب سؤال', Icons.help_outline),
+                      const SizedBox(height: 12),
 
-                    if (hasQuestion) ...[
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(Icons.check_circle_outline),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'سؤال انتخاب‌شده',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
+                      if (hasQuestion) ...[
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(Icons.check_circle_outline),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'سؤال انتخاب‌شده',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                _isEditMode
-                                    ? questionDetail!.questionText
-                                    : selectedQuestion!.title,
-                              ),
-                              const SizedBox(height: 12),
-                              if (!_isEditMode)
-                                OutlinedButton.icon(
-                                  onPressed: isSubmitting
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _isChangingQuestion = true;
-                                            _hasSearched = false;
-                                            _searchController.clear();
-                                          });
-                                        },
-                                  icon: const Icon(Icons.swap_horiz),
-                                  label: const Text('تغییر سؤال'),
+                                  ],
                                 ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    if (!_isEditMode &&
-                        (selectedQuestion == null || _isChangingQuestion)) ...[
-                      if (_isChangingQuestion) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _isChangingQuestion = false;
-                                _hasSearched = false;
-                              });
-                            },
-                            child: const Text('انصراف از تغییر سؤال'),
+                                const SizedBox(height: 12),
+                                Text(
+                                  _isEditMode
+                                      ? questionDetail!.questionText
+                                      : selectedQuestion!.title,
+                                ),
+                                const SizedBox(height: 12),
+                                if (!_isEditMode)
+                                  OutlinedButton.icon(
+                                    onPressed: isSubmitting
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _isChangingQuestion = true;
+                                              _hasSearched = false;
+                                              _searchController.clear();
+                                            });
+                                          },
+                                    icon: const Icon(Icons.swap_horiz),
+                                    label: const Text('تغییر سؤال'),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
-                      TextField(
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _searchQuestions(),
-                        decoration: InputDecoration(
-                          labelText: 'جست‌وجوی سؤال',
-                          hintText: 'عنوان یا بخشی از متن سؤال را وارد کنید',
-                          border: const OutlineInputBorder(),
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: IconButton(
-                            onPressed: isSearching || isSubmitting
-                                ? null
-                                : _searchQuestions,
-                            icon: const Icon(Icons.search),
-                            tooltip: 'جست‌وجو',
+
+                      if (!_isEditMode &&
+                          (selectedQuestion == null ||
+                              _isChangingQuestion)) ...[
+                        if (_isChangingQuestion) ...[
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _isChangingQuestion = false;
+                                  _hasSearched = false;
+                                });
+                              },
+                              child: const Text('انصراف از تغییر سؤال'),
+                            ),
+                          ),
+                        ],
+                        TextField(
+                          controller: _searchController,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _searchQuestions(),
+                          decoration: InputDecoration(
+                            labelText: 'جست‌وجوی سؤال',
+                            hintText: 'عنوان یا بخشی از متن سؤال را وارد کنید',
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: IconButton(
+                              onPressed: isSearching || isSubmitting
+                                  ? null
+                                  : _searchQuestions,
+                              icon: const Icon(Icons.search),
+                              tooltip: 'جست‌وجو',
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+
+                        if (isSearching)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(),
+                            ),
+                          ),
+
+                        if (!isSearching &&
+                            _hasSearched &&
+                            state.searchResults.isEmpty &&
+                            state.status != ContentManagementStatus.error)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Text(
+                              'سؤالی با این عبارت پیدا نشد.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+
+                        if (!isSearching && state.searchResults.isNotEmpty)
+                          Card(
+                            child: Column(
+                              children: state.searchResults.map((entity) {
+                                return ListTile(
+                                  leading: const Icon(Icons.help_outline),
+                                  title: Text(entity.title),
+                                  trailing: const Icon(
+                                    Icons.arrow_forward_ios,
+                                    size: 16,
+                                  ),
+                                  onTap: isSubmitting
+                                      ? null
+                                      : () => _selectQuestion(entity),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                      ],
+
+                      const SizedBox(height: 28),
+
+                      _buildSectionTitle('۲. محتوای پاسخ', Icons.edit_note),
                       const SizedBox(height: 12),
 
-                      if (isSearching)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: CircularProgressIndicator(),
-                          ),
-                        ),
+                      const ContentBlockEditor(),
 
-                      if (!isSearching &&
-                          _hasSearched &&
-                          state.searchResults.isEmpty &&
-                          state.status != ContentManagementStatus.error)
-                        const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Text(
-                            'سؤالی با این عبارت پیدا نشد.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
+                      const SizedBox(height: 28),
 
-                      if (!isSearching && state.searchResults.isNotEmpty)
-                        Card(
-                          child: Column(
-                            children: state.searchResults.map((entity) {
-                              return ListTile(
-                                leading: const Icon(Icons.help_outline),
-                                title: Text(entity.title),
-                                trailing: const Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 16,
+                      _buildSectionTitle('۳. مشخصات پاسخ', Icons.info_outline),
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: _authorController,
+                        textDirection: TextDirection.rtl,
+                        decoration: const InputDecoration(
+                          labelText: 'نویسنده پاسخ (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      TextFormField(
+                        controller: _yearController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'سال پاسخ (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      FilledButton.icon(
+                        onPressed: isSubmitting || isLoadingEdit
+                            ? null
+                            : () => _submit(state),
+                        icon: isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
-                                onTap: isSubmitting
-                                    ? null
-                                    : () => _selectQuestion(entity),
-                              );
-                            }).toList(),
-                          ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(
+                          isLoadingEdit
+                              ? 'در حال بارگذاری پاسخ...'
+                              : isSubmitting
+                              ? (_isEditMode
+                                    ? 'در حال به‌روزرسانی پاسخ...'
+                                    : 'در حال ثبت پاسخ...')
+                              : (_isEditMode
+                                    ? 'به‌روزرسانی پاسخ تشریحی'
+                                    : 'ثبت پاسخ تشریحی'),
                         ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
                     ],
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۲. محتوای پاسخ', Icons.edit_note),
-                    const SizedBox(height: 12),
-
-                    const ContentBlockEditor(),
-
-                    const SizedBox(height: 28),
-
-                    _buildSectionTitle('۳. مشخصات پاسخ', Icons.info_outline),
-                    const SizedBox(height: 12),
-
-                    TextFormField(
-                      controller: _authorController,
-                      textDirection: TextDirection.rtl,
-                      decoration: const InputDecoration(
-                        labelText: 'نویسنده پاسخ (اختیاری)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextFormField(
-                      controller: _yearController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'سال پاسخ (اختیاری)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    FilledButton.icon(
-                      onPressed: isSubmitting || isLoadingEdit
-                          ? null
-                          : () => _submit(state),
-                      icon: isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.save_outlined),
-                      label: Text(
-                        isLoadingEdit
-                            ? 'در حال بارگذاری پاسخ...'
-                            : isSubmitting
-                            ? (_isEditMode
-                                  ? 'در حال به‌روزرسانی پاسخ...'
-                                  : 'در حال ثبت پاسخ...')
-                            : (_isEditMode
-                                  ? 'به‌روزرسانی پاسخ تشریحی'
-                                  : 'ثبت پاسخ تشریحی'),
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-                  ],
+                  ),
                 ),
               ),
             ),
