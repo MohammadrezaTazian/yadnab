@@ -111,12 +111,8 @@ class AppDrawer extends StatelessWidget {
                     icon: Icons.dashboard_customize_rounded,
                     title: 'مدیریت محتوا',
                     onTap: () {
-                      final currentPath = GoRouterState.of(context).uri.path;
                       Navigator.pop(context);
-                      context.go(
-                        AppRoutes.contentManagement,
-                        extra: currentPath,
-                      );
+                      context.push(AppRoutes.contentManagement);
                     },
                   ),
                 if (isContentManager)

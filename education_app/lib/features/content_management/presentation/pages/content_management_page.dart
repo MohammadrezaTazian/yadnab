@@ -10,15 +10,14 @@ import 'package:education_app/features/content_management/presentation/bloc/cont
 
 class ContentManagementPage extends StatelessWidget {
   const ContentManagementPage({super.key});
-  void _goBack(BuildContext context) {
-    final from = GoRouterState.of(context).extra as String?;
 
-    if (from != null && from.isNotEmpty) {
-      context.go(from);
-    } else {
-      context.go('/home');
-    }
+void _goBack(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/home');
   }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +25,7 @@ class ContentManagementPage extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return PopScope(
-      canPop: defaultTargetPlatform != TargetPlatform.android,
+      canPop: context.canPop(),
       onPopInvokedWithResult: (didPop, result) {
         debugPrint(
           'CONTENT MANAGEMENT BACK: didPop=$didPop, '
