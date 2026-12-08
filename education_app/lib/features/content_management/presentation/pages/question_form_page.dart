@@ -1,5 +1,6 @@
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -475,20 +476,48 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
     required TextEditingController controller,
     required String label,
   }) {
-    return TextFormField(
-      controller: controller,
-      textDirection: TextDirection.rtl,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        alignLabelWithHint: true,
-      ),
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'این گزینه را وارد کنید.';
-        }
-        return null;
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: controller,
+          textDirection: TextDirection.rtl,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: r'متن یا فرمول ریاضی؛ مثال: $x^2 + 1$',
+            border: const OutlineInputBorder(),
+            alignLabelWithHint: true,
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'این گزینه را وارد کنید.';
+            }
+            return null;
+          },
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, child) {
+            final previewText = value.text.trim();
+            final hasLatex = RegExp(
+              r'\${1,3}[^$]+\${1,3}',
+            ).hasMatch(previewText);
+
+            if (!hasLatex) {
+              return const SizedBox.shrink();
+            }
+
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: LatexText(
+                previewText,
+                style: Theme.of(context).textTheme.bodyLarge,
+                textDirection: TextDirection.rtl,
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
