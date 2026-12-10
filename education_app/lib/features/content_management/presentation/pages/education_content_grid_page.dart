@@ -103,6 +103,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         'title': PlutoCell(value: item.title),
         'teacherName': PlutoCell(value: item.teacherName ?? '—'),
         'createdAt': PlutoCell(value: PersianDateHelper.format(item.createdAt)),
+        'view': PlutoCell(value: item),
         'actions': PlutoCell(value: item),
       },
     );
@@ -137,6 +138,18 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
     if (result == true) {
       _refreshGrid();
     }
+  }
+
+  Future<void> _openItem(EducationContentGridItemModel item) async {
+    final uri = Uri(
+      path: AppRoutes.educationContentDetail,
+      queryParameters: {
+        'contentId': item.educationContentId.toString(),
+        'topicId': item.topicId.toString(),
+      },
+    );
+
+    await context.push(uri.toString());
   }
 
   List<PlutoColumn> _buildColumns() {
@@ -191,6 +204,29 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+      ),
+      PlutoColumn(
+        title: 'مشاهده',
+        field: 'view',
+        type: PlutoColumnType.text(),
+        width: 80,
+        minWidth: 70,
+        enableSorting: false,
+        enableFilterMenuItem: false,
+        enableEditingMode: false,
+        enableContextMenu: false,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        renderer: (rendererContext) {
+          final item =
+              rendererContext.cell.value as EducationContentGridItemModel;
+
+          return IconButton(
+            tooltip: 'مشاهده',
+            icon: const Icon(Icons.open_in_new),
+            onPressed: () => _openItem(item),
+          );
+        },
       ),
       PlutoColumn(
         title: 'عملیات',

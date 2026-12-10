@@ -106,6 +106,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         ),
         'detailedAnswerCount': PlutoCell(value: item.detailedAnswerCount),
         'createdAt': PlutoCell(value: PersianDateHelper.format(item.createdAt)),
+        'view': PlutoCell(value: item),
         'actions': PlutoCell(value: item),
       },
     );
@@ -140,6 +141,18 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
     if (result == true) {
       _refreshGrid();
     }
+  }
+
+  Future<void> _openItem(QuestionGridItemModel item) async {
+    final uri = Uri(
+      path: AppRoutes.questionDetail,
+      queryParameters: {
+        'questionId': item.questionId.toString(),
+        'topicId': item.topicId.toString(),
+      },
+    );
+
+    await context.push(uri.toString());
   }
 
   List<PlutoColumn> _buildColumns() {
@@ -213,6 +226,28 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+      ),
+      PlutoColumn(
+        title: 'مشاهده',
+        field: 'view',
+        type: PlutoColumnType.text(),
+        width: 80,
+        minWidth: 70,
+        enableSorting: false,
+        enableFilterMenuItem: false,
+        enableEditingMode: false,
+        enableContextMenu: false,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        renderer: (rendererContext) {
+          final item = rendererContext.cell.value as QuestionGridItemModel;
+
+          return IconButton(
+            tooltip: 'مشاهده',
+            icon: const Icon(Icons.open_in_new),
+            onPressed: () => _openItem(item),
+          );
+        },
       ),
       PlutoColumn(
         title: 'تاریخ ثبت',

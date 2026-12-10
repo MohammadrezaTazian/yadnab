@@ -10,7 +10,6 @@ import 'package:education_app/features/content_management/data/models/detailed_a
 import 'package:education_app/features/content_management/presentation/bloc/detailed_answer_grid/detailed_answer_grid_bloc.dart';
 import 'package:education_app/injection_container.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:education_app/core/routes/app_routes.dart';
 
 class DetailedAnswerGridPage extends StatelessWidget {
@@ -112,6 +111,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
               ? '—'
               : PersianDateHelper.format(item.createdAt!),
         ),
+        'view': PlutoCell(value: item),
         'actions': PlutoCell(value: item),
       },
     );
@@ -131,6 +131,18 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
     if (result == true) {
       _refreshGrid();
     }
+  }
+
+  Future<void> _openItem(DetailedAnswerGridItemModel item) async {
+    final uri = Uri(
+      path: AppRoutes.questionDetail,
+      queryParameters: {
+        'questionId': item.questionId.toString(),
+        'topicId': item.topicId.toString(),
+      },
+    );
+
+    await context.push(uri.toString());
   }
 
   void _applySearch() {
@@ -250,6 +262,29 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+      ),
+      PlutoColumn(
+        title: 'مشاهده',
+        field: 'view',
+        type: PlutoColumnType.text(),
+        width: 80,
+        minWidth: 70,
+        enableSorting: false,
+        enableFilterMenuItem: false,
+        enableEditingMode: false,
+        enableContextMenu: false,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        renderer: (rendererContext) {
+          final item =
+              rendererContext.cell.value as DetailedAnswerGridItemModel;
+
+          return IconButton(
+            tooltip: 'مشاهده',
+            icon: const Icon(Icons.open_in_new),
+            onPressed: () => _openItem(item),
+          );
+        },
       ),
       PlutoColumn(
         title: 'عملیات',
