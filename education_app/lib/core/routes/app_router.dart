@@ -64,6 +64,7 @@ class AppRouter {
   static AuthRouterRefresh? _authRouterRefresh;
 
   static GoRouter createRouter(BuildContext context) {
+    GoRouter.optionURLReflectsImperativeAPIs = true;
     if (_router != null) {
       return _router!;
     }
