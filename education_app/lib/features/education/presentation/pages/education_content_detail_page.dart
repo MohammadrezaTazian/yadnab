@@ -1,5 +1,4 @@
-﻿import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/entities/education_content.dart';
@@ -58,6 +57,15 @@ class _EducationContentDetailPageState
     context.go(uri.toString());
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+
+    _goBackToEducationContent();
+  }
+
   void _editContent(EducationContent content) {
     if (widget.packageId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -95,7 +103,7 @@ class _EducationContentDetailPageState
     }
   }
 
- void _toggleComments() {
+  void _toggleComments() {
     setState(() {
       _showComments = !_showComments;
     });
@@ -121,13 +129,9 @@ class _EducationContentDetailPageState
 
         if (currentContent == null) {
           return PopScope(
-            canPop: defaultTargetPlatform != TargetPlatform.android,
+            canPop: context.canPop(),
             onPopInvokedWithResult: (didPop, result) {
-              debugPrint(
-                'EDUCATION CONTENT DETAIL BACK: didPop=$didPop, platform=$defaultTargetPlatform',
-              );
-
-              if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+              if (!didPop) {
                 _goBackToEducationContent();
               }
             },
@@ -135,7 +139,7 @@ class _EducationContentDetailPageState
               appBar: AppBar(
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back),
-                  onPressed: _goBackToEducationContent,
+                  onPressed: _handleBack,
                 ),
                 title: const Text(
                   '\u0645\u062d\u062a\u0648\u0627\u06cc \u0622\u0645\u0648\u0632\u0634\u06cc',
@@ -154,13 +158,9 @@ class _EducationContentDetailPageState
         }
 
         return PopScope(
-          canPop: defaultTargetPlatform != TargetPlatform.android,
+          canPop: context.canPop(),
           onPopInvokedWithResult: (didPop, result) {
-            debugPrint(
-              'EDUCATION CONTENT DETAIL BACK: didPop=$didPop, platform=$defaultTargetPlatform',
-            );
-
-            if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
+            if (!didPop) {
               _goBackToEducationContent();
             }
           },
@@ -168,7 +168,7 @@ class _EducationContentDetailPageState
             appBar: AppBar(
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: _goBackToEducationContent,
+                onPressed: _handleBack,
               ),
               title: LatexText(
                 currentContent.title,

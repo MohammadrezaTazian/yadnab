@@ -16,7 +16,6 @@ import 'package:go_router/go_router.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_bloc.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_event.dart';
 import 'package:education_app/features/quiz/presentation/bloc/question_state.dart';
-import 'package:flutter/foundation.dart';
 
 class QuestionDetailPage extends StatefulWidget {
   final Question? question;
@@ -90,6 +89,24 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
   }
 
   Question get _currentQuestion => _question!;
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+
+    final uri = Uri(
+      path: '/quiz-list',
+      queryParameters: {
+        if (widget.topicId != null) 'topicId': '${widget.topicId}',
+        if (widget.topicTitle != null) 'topicTitle': widget.topicTitle!,
+        if (widget.packageId != null) 'packageId': '${widget.packageId}',
+        if (widget.packageTitle != null) 'packageTitle': widget.packageTitle!,
+      },
+    ).toString();
+
+    context.go(uri);
+  }
 
   @override
   @override
@@ -279,9 +296,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                 appBar: AppBar(
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back),
-                    onPressed: () {
-                      context.go('/quiz-list?topicId=${widget.topicId}');
-                    },
+                    onPressed: _handleBack,
                   ),
                   title: Text(AppLocalizations.of(context)!.back),
                 ),
@@ -318,47 +333,17 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     final textTheme = Theme.of(context).textTheme;
     final hasFullImage = _currentQuestion.fullPageImage != null;
     return PopScope(
-      canPop: defaultTargetPlatform != TargetPlatform.android,
+      canPop: context.canPop(),
       onPopInvokedWithResult: (didPop, result) {
-        debugPrint(
-          'QUESTION DETAIL BACK: didPop=$didPop, platform=$defaultTargetPlatform',
-        );
-
-        if (!didPop && defaultTargetPlatform == TargetPlatform.android) {
-          final uri = Uri(
-            path: '/quiz-list',
-            queryParameters: {
-              if (widget.topicId != null) 'topicId': '${widget.topicId}',
-              if (widget.topicTitle != null) 'topicTitle': widget.topicTitle!,
-              if (widget.packageId != null) 'packageId': '${widget.packageId}',
-              if (widget.packageTitle != null)
-                'packageTitle': widget.packageTitle!,
-            },
-          ).toString();
-
-          context.go(uri);
+        if (!didPop) {
+          _handleBack();
         }
       },
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              final uri = Uri(
-                path: '/quiz-list',
-                queryParameters: {
-                  if (widget.topicId != null) 'topicId': '${widget.topicId}',
-                  if (widget.topicTitle != null)
-                    'topicTitle': widget.topicTitle!,
-                  if (widget.packageId != null)
-                    'packageId': '${widget.packageId}',
-                  if (widget.packageTitle != null)
-                    'packageTitle': widget.packageTitle!,
-                },
-              ).toString();
-
-              context.go(uri);
-            },
+            onPressed: _handleBack,
           ),
           title: Text(
             AppLocalizations.of(context)!.questionNumber(widget.index),
