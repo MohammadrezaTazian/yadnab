@@ -1,4 +1,4 @@
-﻿import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/usecases/get_questions_by_topic.dart';
@@ -8,11 +8,10 @@ import 'question_state.dart';
 class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
   final GetQuestionsByTopic getQuestionsByTopic;
 
-  QuestionBloc({
-    required this.getQuestionsByTopic,
-  }) : super(QuestionInitial()) {
+  QuestionBloc({required this.getQuestionsByTopic}) : super(QuestionInitial()) {
     on<GetQuestionsEvent>(_onGetQuestions);
     on<GetQuestionByIdEvent>(_onGetQuestionById);
+    on<NavigateQuestionEvent>(_onNavigateQuestion);
     on<SearchQuestionsEvent>(_onSearchQuestions);
     on<ClearQuestionsSearchEvent>(_onClearQuestionsSearch);
     on<ToggleQuestionsSearchVisibilityEvent>(
@@ -29,15 +28,9 @@ class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
     final result = await getQuestionsByTopic(event.topicId);
 
     result.fold(
-      (failure) => emit(
-        QuestionError(_mapFailureToMessage(failure)),
-      ),
-      (questions) => emit(
-        QuestionLoaded(
-          questions,
-          filteredQuestions: questions,
-        ),
-      ),
+      (failure) => emit(QuestionError(_mapFailureToMessage(failure))),
+      (questions) =>
+          emit(QuestionLoaded(questions, filteredQuestions: questions)),
     );
   }
 
@@ -50,30 +43,49 @@ class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
     final result = await getQuestionsByTopic(event.topicId);
 
     result.fold(
-      (failure) => emit(
-        QuestionDetailError(_mapFailureToMessage(failure)),
-      ),
+      (failure) => emit(QuestionDetailError(_mapFailureToMessage(failure))),
       (questions) {
-        Question? question;
+        final currentIndex = questions.indexWhere(
+          (item) => item.id == event.questionId,
+        );
 
-        for (final item in questions) {
-          if (item.id == event.questionId) {
-            question = item;
-            break;
-          }
-        }
-
-        if (question == null) {
-          emit(
-            const QuestionDetailError(
-              'Question not found',
-            ),
-          );
+        if (currentIndex == -1) {
+          emit(const QuestionDetailError('Question not found'));
           return;
         }
 
-        emit(QuestionDetailLoaded(question));
+        emit(
+          QuestionDetailLoaded(
+            questions[currentIndex],
+            questions: questions,
+            currentIndex: currentIndex,
+          ),
+        );
       },
+    );
+  }
+
+  void _onNavigateQuestion(
+    NavigateQuestionEvent event,
+    Emitter<QuestionState> emit,
+  ) {
+    final currentState = state;
+
+    if (currentState is! QuestionDetailLoaded) {
+      return;
+    }
+
+    final nextIndex = currentState.currentIndex + event.direction;
+
+    if (nextIndex < 0 || nextIndex >= currentState.questions.length) {
+      return;
+    }
+
+    emit(
+      currentState.copyWith(
+        question: currentState.questions[nextIndex],
+        currentIndex: nextIndex,
+      ),
     );
   }
 
@@ -84,16 +96,10 @@ class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
     if (state is QuestionLoaded) {
       final currentState = state as QuestionLoaded;
       final query = event.query.trim().toLowerCase();
-      final filtered = _filterQuestions(
-        currentState.questions,
-        query,
-      );
+      final filtered = _filterQuestions(currentState.questions, query);
 
       emit(
-        currentState.copyWith(
-          filteredQuestions: filtered,
-          searchQuery: query,
-        ),
+        currentState.copyWith(filteredQuestions: filtered, searchQuery: query),
       );
     }
   }
@@ -128,18 +134,13 @@ class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
           filteredQuestions: nextIsSearching
               ? currentState.filteredQuestions
               : currentState.questions,
-          searchQuery: nextIsSearching
-              ? currentState.searchQuery
-              : '',
+          searchQuery: nextIsSearching ? currentState.searchQuery : '',
         ),
       );
     }
   }
 
-  List<Question> _filterQuestions(
-    List<Question> questions,
-    String query,
-  ) {
+  List<Question> _filterQuestions(List<Question> questions, String query) {
     if (query.isEmpty) return questions;
 
     return questions.where((q) {

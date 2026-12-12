@@ -1,4 +1,4 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 import '../../domain/entities/question.dart';
 
 abstract class QuestionState extends Equatable {
@@ -41,22 +41,48 @@ class QuestionLoaded extends QuestionState {
 
   @override
   List<Object> get props => [
-        questions,
-        filteredQuestions,
-        searchQuery,
-        isSearching,
-      ];
+    questions,
+    filteredQuestions,
+    searchQuery,
+    isSearching,
+  ];
 }
 
 class QuestionDetailLoading extends QuestionState {}
 
 class QuestionDetailLoaded extends QuestionState {
   final Question question;
+  final List<Question> questions;
+  final int currentIndex;
 
-  const QuestionDetailLoaded(this.question);
+  const QuestionDetailLoaded(
+    this.question, {
+    this.questions = const [],
+    this.currentIndex = 0,
+  });
+
+  bool get hasPrevious => currentIndex > 0;
+
+  bool get hasNext => currentIndex < questions.length - 1;
+
+  int get questionNumber => questions.isEmpty ? 1 : currentIndex + 1;
+
+  int get totalQuestions => questions.length;
+
+  QuestionDetailLoaded copyWith({
+    Question? question,
+    List<Question>? questions,
+    int? currentIndex,
+  }) {
+    return QuestionDetailLoaded(
+      question ?? this.question,
+      questions: questions ?? this.questions,
+      currentIndex: currentIndex ?? this.currentIndex,
+    );
+  }
 
   @override
-  List<Object> get props => [question];
+  List<Object> get props => [question, questions, currentIndex];
 }
 
 class QuestionDetailError extends QuestionState {

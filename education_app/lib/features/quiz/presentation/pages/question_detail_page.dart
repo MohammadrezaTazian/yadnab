@@ -1,4 +1,5 @@
-﻿import 'package:education_app/features/quiz/domain/entities/question.dart';
+import 'dart:async';
+import 'package:education_app/features/quiz/domain/entities/question.dart';
 import 'package:education_app/l10n/app_localizations.dart';
 import 'package:education_app/features/quiz/domain/entities/detailed_answer.dart';
 import 'package:education_app/shared/widgets/latex_text.dart';
@@ -43,10 +44,10 @@ class QuestionDetailPage extends StatefulWidget {
 
 class _QuestionDetailPageState extends State<QuestionDetailPage> {
   Question? _question;
-  bool _loadRequested = false;
   bool _isAnswerVisible = false;
   bool _showComments = false;
   bool _isLiked = false;
+  bool _isNavigatingQuestion = false;
   int? _selectedOption;
   // Independent state for each detailed answer
   final Map<int, bool> _answerLikes = {};
@@ -59,8 +60,16 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
 
   final TransformationController _questionTransformController =
       TransformationController();
+  void _navigateQuestion(BuildContext context, int direction) {
+    if (_isNavigatingQuestion) return;
 
-  @override
+    setState(() {
+      _isNavigatingQuestion = true;
+    });
+
+    context.read<QuestionBloc>().add(NavigateQuestionEvent(direction));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +80,15 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
       _isLiked = _question!.isLiked;
       _initializeAnswerStates(_question!.detailedAnswers);
     }
+
+    if (widget.topicId != null && widget.topicId! > 0) {
+      context.read<QuestionBloc>().add(
+        GetQuestionByIdEvent(
+          topicId: widget.topicId!,
+          questionId: widget.questionId,
+        ),
+      );
+    }
   }
 
   void _initializeAnswerStates(List<DetailedAnswer> answers) {
@@ -79,6 +97,31 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
       _answerCommentsVisibility.putIfAbsent(answer.id, () => false);
       _answerViewModes.putIfAbsent(answer.id, () => 0);
     }
+  }
+
+  void _updateQuestionUrl(BuildContext context, int questionId) {
+    final currentUri = GoRouterState.of(context).uri;
+
+    if (currentUri.queryParameters['questionId'] == '$questionId') {
+      return;
+    }
+
+    final queryParameters = Map<String, String>.from(
+      currentUri.queryParameters,
+    );
+
+    queryParameters['questionId'] = '$questionId';
+
+    if (widget.topicId != null) {
+      queryParameters['topicId'] = '${widget.topicId}';
+    }
+
+    final uri = Uri(
+      path: currentUri.path,
+      queryParameters: queryParameters,
+    ).toString();
+
+    unawaited(GoRouter.of(context).replace(uri));
   }
 
   TransformationController _answerControllerFor(int answerId) {
@@ -108,7 +151,6 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     context.go(uri);
   }
 
-  @override
   @override
   void dispose() {
     _questionTransformController.dispose();
@@ -238,7 +280,11 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
         if (answerId != null) 'answerId': '$answerId',
       },
     ).toString();
+    final questionState = context.read<QuestionBloc>().state;
 
+    final currentQuestionNumber = questionState is QuestionDetailLoaded
+        ? questionState.questionNumber
+        : widget.index;
     context.go(
       uri,
       extra: {
@@ -246,7 +292,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
         'title': title,
 
         'question': _currentQuestion,
-        'index': widget.index,
+        'index': currentQuestionNumber,
         'topicId': widget.topicId,
         'topicTitle': widget.topicTitle,
         'packageId': widget.packageId,
@@ -257,78 +303,77 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_question == null) {
-      return BlocProvider(
-        create: (_) => getIt<QuestionBloc>(),
-        child: BlocConsumer<QuestionBloc, QuestionState>(
-          listener: (context, state) {
-            if (state is QuestionDetailLoaded) {
-              setState(() {
-                _question = state.question;
-                _isLiked = state.question.isLiked;
+    return BlocConsumer<QuestionBloc, QuestionState>(
+      listener: (context, state) {
+        if (state is QuestionDetailLoaded) {
+          if (_question?.id != state.question.id) {
+            setState(() {
+              _question = state.question;
+              _isAnswerVisible = false;
+              _showComments = false;
+              _isLiked = state.question.isLiked;
+              _selectedOption = null;
+              _questionViewMode = 0;
+              _isNavigatingQuestion = false;
 
-                _initializeAnswerStates(state.question.detailedAnswers);
-              });
-            }
-          },
-          builder: (context, state) {
-            if (!_loadRequested) {
-              _loadRequested = true;
+              _questionTransformController.value = Matrix4.identity();
 
-              if (widget.topicId != null && widget.topicId! > 0) {
-                context.read<QuestionBloc>().add(
-                  GetQuestionByIdEvent(
-                    topicId: widget.topicId!,
-                    questionId: widget.questionId,
-                  ),
-                );
+              for (final controller in _answerTransformControllers.values) {
+                controller.dispose();
               }
-            }
 
-            if (state is QuestionDetailLoading || state is QuestionInitial) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
+              _answerTransformControllers.clear();
+              _answerLikes.clear();
+              _answerCommentsVisibility.clear();
+              _answerViewModes.clear();
 
-            if (state is QuestionDetailError) {
-              return Scaffold(
-                appBar: AppBar(
-                  leading: IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: _handleBack,
-                  ),
-                  title: Text(AppLocalizations.of(context)!.back),
-                ),
-                body: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(state.message, textAlign: TextAlign.center),
-                  ),
-                ),
-              );
-            }
+              _initializeAnswerStates(state.question.detailedAnswers);
+            });
 
-            if (_question == null) {
-              return Scaffold(
-                body: Center(
-                  child: Text(
-                    AppLocalizations.of(context)!.noFullQuestionImage,
-                  ),
-                ),
-              );
-            }
+            _updateQuestionUrl(context, state.question.id);
+          }
+        }
+      },
+      builder: (context, state) {
+        if (_question != null) {
+          return _buildQuestionScaffold(context);
+        }
 
-            return _buildQuestionScaffold(context);
-          },
-        ),
-      );
-    }
+        if (state is QuestionDetailError) {
+          return Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: _handleBack,
+              ),
+              title: Text(AppLocalizations.of(context)!.back),
+            ),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(state.message, textAlign: TextAlign.center),
+              ),
+            ),
+          );
+        }
 
-    return _buildQuestionScaffold(context);
+        if (state is QuestionDetailLoaded) {
+          return _buildQuestionScaffold(context);
+        }
+
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      },
+    );
   }
 
   Widget _buildQuestionScaffold(BuildContext context) {
+    final questionState = context.read<QuestionBloc>().state;
+
+    final detailState = questionState is QuestionDetailLoaded
+        ? questionState
+        : null;
+
+    final currentQuestionNumber = detailState?.questionNumber ?? widget.index;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final hasFullImage = _currentQuestion.fullPageImage != null;
@@ -346,7 +391,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
             onPressed: _handleBack,
           ),
           title: Text(
-            AppLocalizations.of(context)!.questionNumber(widget.index),
+            AppLocalizations.of(context)!.questionNumber(currentQuestionNumber),
           ),
           centerTitle: true,
         ),
@@ -361,6 +406,50 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            tooltip: AppLocalizations.of(context)!.nextQuestion,
+                            onPressed:
+                                detailState != null &&
+                                    detailState.hasNext &&
+                                    !_isNavigatingQuestion
+                                ? () => _navigateQuestion(context, 1)
+                                : null,
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+
+                          Text(
+                            detailState == null
+                                ? AppLocalizations.of(
+                                    context,
+                                  )!.questionNumber(currentQuestionNumber)
+                                : AppLocalizations.of(
+                                    context,
+                                  )!.questionNumberOf(
+                                    detailState.questionNumber,
+                                    detailState.totalQuestions,
+                                  ),
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: AppLocalizations.of(
+                              context,
+                            )!.previousQuestion,
+                            onPressed:
+                                detailState != null &&
+                                    detailState.hasPrevious &&
+                                    !_isNavigatingQuestion
+                                ? () => _navigateQuestion(context, -1)
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       // Question Metadata and Mode Switcher
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -470,7 +559,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                             imageType: 'question',
                             title: AppLocalizations.of(
                               context,
-                            )!.fullQuestionImage(widget.index),
+                            )!.fullQuestionImage(currentQuestionNumber),
                             controller: _questionTransformController,
                             colorScheme: colorScheme,
                             textTheme: textTheme,
@@ -594,6 +683,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                             answer,
                             colorScheme,
                             textTheme,
+                            currentQuestionNumber,
                           ),
                         ],
                       ],
@@ -658,6 +748,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
     DetailedAnswer answer,
     ColorScheme colorScheme,
     TextTheme textTheme,
+    int currentQuestionNumber,
   ) {
     final hasAnswerFullImage = answer.fullPageImage != null;
     final answerId = answer.id;
@@ -747,7 +838,7 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
               answerId: answerId,
               title: AppLocalizations.of(
                 context,
-              )!.detailedAnswerImage(widget.index),
+              )!.detailedAnswerImage(currentQuestionNumber),
               controller: answerController,
               colorScheme: colorScheme,
               textTheme: textTheme,

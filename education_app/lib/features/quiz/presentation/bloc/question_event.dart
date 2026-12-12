@@ -1,4 +1,4 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 
 abstract class QuestionEvent extends Equatable {
   const QuestionEvent();
@@ -20,13 +20,19 @@ class GetQuestionByIdEvent extends QuestionEvent {
   final int topicId;
   final int questionId;
 
-  const GetQuestionByIdEvent({
-    required this.topicId,
-    required this.questionId,
-  });
+  const GetQuestionByIdEvent({required this.topicId, required this.questionId});
 
   @override
   List<Object> get props => [topicId, questionId];
+}
+
+class NavigateQuestionEvent extends QuestionEvent {
+  final int direction;
+
+  const NavigateQuestionEvent(this.direction);
+
+  @override
+  List<Object> get props => [direction];
 }
 
 class SearchQuestionsEvent extends QuestionEvent {
