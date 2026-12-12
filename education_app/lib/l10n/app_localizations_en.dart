@@ -224,6 +224,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textView => 'Text';
 
   @override
+  String questionNumberOf(int number, int total) {
+    return 'Question $number of $total';
+  }
+
+  @override
+  String get previousQuestion => 'Previous question';
+
+  @override
+  String get nextQuestion => 'Next question';
+
+  @override
   String get fullImage => 'Full Image';
 
   @override
@@ -270,4 +281,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get option => 'Option';
+
+  @override
+  String questionProgress(int number, int total) {
+    return 'Question $number of $total';
+  }
 }

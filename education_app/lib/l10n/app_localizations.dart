@@ -521,6 +521,24 @@ abstract class AppLocalizations {
   /// **'Text'**
   String get textView;
 
+  /// No description provided for @questionNumberOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number} of {total}'**
+  String questionNumberOf(int number, int total);
+
+  /// No description provided for @previousQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous question'**
+  String get previousQuestion;
+
+  /// No description provided for @nextQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Next question'**
+  String get nextQuestion;
+
   /// No description provided for @fullImage.
   ///
   /// In en, this message translates to:
@@ -604,6 +622,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Option'**
   String get option;
+
+  /// Current question number and total questions
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number} of {total}'**
+  String questionProgress(int number, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

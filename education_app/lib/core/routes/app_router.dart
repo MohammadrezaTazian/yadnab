@@ -525,14 +525,17 @@ class AppRouter {
               );
             }
 
-            return QuestionDetailPage(
-              question: question,
-              questionId: questionId,
-              index: index,
-              topicId: topicId,
-              topicTitle: topicTitle,
-              packageId: packageId,
-              packageTitle: packageTitle,
+            return BlocProvider(
+              create: (_) => getIt<QuestionBloc>(),
+              child: QuestionDetailPage(
+                question: question,
+                questionId: questionId,
+                index: index,
+                topicId: topicId,
+                topicTitle: topicTitle,
+                packageId: packageId,
+                packageTitle: packageTitle,
+              ),
             );
           },
         ),

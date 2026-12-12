@@ -78,6 +78,19 @@
       }
     }
   },
+    "questionNumberOf": "سوال {number} از {total}",
+  "@questionNumberOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "previousQuestion": "سوال قبلی",
+  "nextQuestion": "سوال بعدی",
   "textView": "نمایش متنی",
   "fullImage": "تصویر کامل",
   "fullQuestionImage": "تصویر کامل سوال {number}",
@@ -113,5 +126,17 @@
       }
     }
   },
-  "option": "گزینه"
+  "option": "گزینه",
+  "questionProgress": "سوال {number} از {total}",
+"@questionProgress": {
+  "description": "Current question number and total questions",
+  "placeholders": {
+    "number": {
+      "type": "int"
+    },
+    "total": {
+      "type": "int"
+    }
+  }
+}
 }

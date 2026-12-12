@@ -224,6 +224,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get textView => 'نمایش متنی';
 
   @override
+  String questionNumberOf(int number, int total) {
+    return 'سوال $number از $total';
+  }
+
+  @override
+  String get previousQuestion => 'سوال قبلی';
+
+  @override
+  String get nextQuestion => 'سوال بعدی';
+
+  @override
   String get fullImage => 'تصویر کامل';
 
   @override
@@ -270,4 +281,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get option => 'گزینه';
+
+  @override
+  String questionProgress(int number, int total) {
+    return 'سوال $number از $total';
+  }
 }

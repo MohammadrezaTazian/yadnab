@@ -79,6 +79,19 @@
     }
   },
   "textView": "Text",
+    "questionNumberOf": "Question {number} of {total}",
+  "@questionNumberOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "previousQuestion": "Previous question",
+  "nextQuestion": "Next question",
   "fullImage": "Full Image",
   "fullQuestionImage": "Full Question Image {number}",
   "@fullQuestionImage": {
@@ -113,5 +126,17 @@
       }
     }
   },
-  "option": "Option"
+  "option": "Option",
+  "questionProgress": "Question {number} of {total}",
+"@questionProgress": {
+  "description": "Current question number and total questions",
+  "placeholders": {
+    "number": {
+      "type": "int"
+    },
+    "total": {
+      "type": "int"
+    }
+  }
+}
 }
