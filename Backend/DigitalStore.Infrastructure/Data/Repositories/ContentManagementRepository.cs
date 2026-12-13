@@ -641,6 +641,9 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 int contentSummaryOrdinal = reader.GetOrdinal("ContentSummary");
                 int createdByNameOrdinal = reader.GetOrdinal("CreatedByName");
                 int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+                int contentCodeOrdinal = reader.GetOrdinal("ContentCode");
+                int reviewStatusIdOrdinal = reader.GetOrdinal("ReviewStatusId");
+                int reviewNoteOrdinal = reader.GetOrdinal("ReviewNote");
 
                 while (await reader.ReadAsync())
                 {
@@ -670,6 +673,11 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                             CreatedAt = reader.IsDBNull(createdAtOrdinal)
                                 ? null
                                 : reader.GetDateTime(createdAtOrdinal),
+                            ContentCode = reader.GetString(contentCodeOrdinal),
+                            ReviewStatusId = reader.GetByte(reviewStatusIdOrdinal),
+                            ReviewNote = reader.IsDBNull(reviewNoteOrdinal)
+                                ? null
+                                : reader.GetString(reviewNoteOrdinal),
                         }
                     );
                 }
@@ -824,6 +832,9 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 int difficultyLevelNameEnOrdinal = reader.GetOrdinal("DifficultyLevelNameEn");
                 int detailedAnswerCountOrdinal = reader.GetOrdinal("DetailedAnswerCount");
                 int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+                int contentCodeOrdinal = reader.GetOrdinal("ContentCode");
+                int reviewStatusIdOrdinal = reader.GetOrdinal("ReviewStatusId");
+                int reviewNoteOrdinal = reader.GetOrdinal("ReviewNote");
 
                 while (await reader.ReadAsync())
                 {
@@ -855,6 +866,11 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                             CreatedAt = reader.IsDBNull(createdAtOrdinal)
                                 ? null
                                 : reader.GetDateTime(createdAtOrdinal),
+                            ContentCode = reader.GetString(contentCodeOrdinal),
+                            ReviewStatusId = reader.GetByte(reviewStatusIdOrdinal),
+                            ReviewNote = reader.IsDBNull(reviewNoteOrdinal)
+                                ? null
+                                : reader.GetString(reviewNoteOrdinal),
                         }
                     );
                 }
@@ -1010,6 +1026,9 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 int answerYearOrdinal = reader.GetOrdinal("AnswerYear");
                 int sourceCodeOrdinal = reader.GetOrdinal("SourceCode");
                 int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
+                int contentCodeOrdinal = reader.GetOrdinal("ContentCode");
+                int reviewStatusIdOrdinal = reader.GetOrdinal("ReviewStatusId");
+                int reviewNoteOrdinal = reader.GetOrdinal("ReviewNote");
 
                 while (await reader.ReadAsync())
                 {
@@ -1044,6 +1063,11 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                             CreatedAt = reader.IsDBNull(createdAtOrdinal)
                                 ? null
                                 : reader.GetDateTime(createdAtOrdinal),
+                            ContentCode = reader.GetString(contentCodeOrdinal),
+                            ReviewStatusId = reader.GetByte(reviewStatusIdOrdinal),
+                            ReviewNote = reader.IsDBNull(reviewNoteOrdinal)
+                                ? null
+                                : reader.GetString(reviewNoteOrdinal),
                         }
                     );
                 }
@@ -1058,6 +1082,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 }
             }
         }
+
         public async Task UpdateContentReviewStatusAsync(
             byte entityTypeId,
             int entityId,
@@ -1086,10 +1111,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 );
 
                 command.Parameters.Add(
-                    new SqlParameter("@EntityId", System.Data.SqlDbType.Int)
-                    {
-                        Value = entityId,
-                    }
+                    new SqlParameter("@EntityId", System.Data.SqlDbType.Int) { Value = entityId }
                 );
 
                 command.Parameters.Add(
@@ -1118,6 +1140,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                     await connection.CloseAsync();
             }
         }
+
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
             params SqlParameter[] parameters

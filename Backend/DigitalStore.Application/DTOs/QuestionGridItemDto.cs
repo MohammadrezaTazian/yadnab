@@ -22,5 +22,8 @@ namespace DigitalStore.Application.DTOs
         public int DetailedAnswerCount { get; set; }
 
         public DateTime? CreatedAt { get; set; }
+        public string ContentCode { get; set; } = string.Empty;
+        public byte ReviewStatusId { get; set; }
+        public string? ReviewNote { get; set; }
     }
 }

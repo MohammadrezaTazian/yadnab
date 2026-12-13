@@ -2765,7 +2765,7 @@ END
 
 
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_UpdateContentReviewStatus
+ CREATE OR ALTER PROCEDURE dbo.sp_UpdateContentReviewStatus
     @EntityTypeId TINYINT,
     @EntityId INT,
     @ReviewStatusId TINYINT,
@@ -2826,7 +2826,6 @@ BEGIN
     IF @@ROWCOUNT = 0
         THROW 50404, 'Content not found.', 1;
 END
-
 
 GO
 CREATE OR ALTER PROCEDURE dbo.sp_GetEducationContentsGrid
@@ -2892,7 +2891,10 @@ BEGIN
            ec.TeacherName,
            ec.ContentText AS ContentSummary,
            CAST (N'نامشخص' AS NVARCHAR (200)) AS CreatedByName,
-           ec.CreatedAt
+           ec.CreatedAt,
+           ec.ContentCode,
+           ec.ReviewStatusId,
+           ec.ReviewNote
     INTO   #FilteredGrid
     FROM   #GridBase AS gb
            INNER JOIN
@@ -2940,7 +2942,10 @@ BEGIN
              TeacherName,
              ContentSummary,
              CreatedByName,
-             CreatedAt
+             CreatedAt,
+             ContentCode,
+             ReviewStatusId,
+             ReviewNote
     FROM     #FilteredGrid
     ORDER BY CASE WHEN @SortBy = N'packagename'
                        AND @SortDirection = N'ASC' THEN PackageName END ASC, CASE WHEN @SortBy = N'packagename'
@@ -3041,7 +3046,10 @@ BEGIN
            dl.Name AS DifficultyLevelName,
            dl.NameEn AS DifficultyLevelNameEn,
            CONVERT (INT, 0) AS DetailedAnswerCount,
-           q.CreatedAt
+           q.CreatedAt,
+           q.ContentCode,
+           q.ReviewStatusId,
+           q.ReviewNote
     INTO   #QuestionGrid
     FROM   #QuestionPackagePairs AS pairs
            INNER JOIN
@@ -3150,7 +3158,10 @@ BEGIN
              pg.DifficultyLevelName,
              pg.DifficultyLevelNameEn,
              CASE WHEN @SortBy = N'answercount' THEN pg.DetailedAnswerCount ELSE ISNULL(answerCounts.AnswerCount, 0) END AS DetailedAnswerCount,
-             pg.CreatedAt
+             pg.CreatedAt,
+             pg.ContentCode,
+             pg.ReviewStatusId,
+             pg.ReviewNote
     FROM     PageRows AS pg
              OUTER APPLY (SELECT COUNT(*) AS AnswerCount
                           FROM   dbo.DetailedAnswers AS da
@@ -3245,7 +3256,10 @@ BEGIN
            da.AnswerAuthor,
            da.AnswerYear,
            da.SourceCode,
-           da.CreatedAt
+           da.CreatedAt,
+           da.ContentCode,
+           da.ReviewStatusId,
+           da.ReviewNote
     INTO   #AnswerGrid
     FROM   #AnswerPackagePairs AS pairs
            INNER JOIN
@@ -3322,7 +3336,10 @@ BEGIN
              AnswerAuthor,
              AnswerYear,
              SourceCode,
-             CreatedAt
+             CreatedAt,
+             ContentCode,
+             ReviewStatusId,
+             ReviewNote
     FROM     OrderedRows
     WHERE    RowNum BETWEEN ((@Page - 1) * @PageSize) + 1 AND (@Page * @PageSize)
     ORDER BY RowNum;

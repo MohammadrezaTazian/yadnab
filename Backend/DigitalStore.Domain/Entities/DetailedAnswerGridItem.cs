@@ -19,5 +19,8 @@ namespace DigitalStore.Domain.Entities
         public string? SourceCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }
+        public string ContentCode { get; set; } = string.Empty;
+        public byte ReviewStatusId { get; set; }
+        public string? ReviewNote { get; set; }
     }
 }

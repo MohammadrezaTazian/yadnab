@@ -1076,6 +1076,9 @@ namespace DigitalStore.Application.Services
                         ContentSummary = item.ContentSummary,
                         CreatedByName = item.CreatedByName,
                         CreatedAt = item.CreatedAt,
+                        ContentCode = item.ContentCode,
+                        ReviewStatusId = item.ReviewStatusId,
+                        ReviewNote = item.ReviewNote,
                     })
                     .ToList(),
             };
@@ -1131,6 +1134,9 @@ namespace DigitalStore.Application.Services
 
                         DetailedAnswerCount = item.DetailedAnswerCount,
                         CreatedAt = item.CreatedAt,
+                        ContentCode = item.ContentCode,
+                        ReviewStatusId = item.ReviewStatusId,
+                        ReviewNote = item.ReviewNote,
                     })
                     .ToList(),
             };
@@ -1185,11 +1191,15 @@ namespace DigitalStore.Application.Services
                         AnswerYear = item.AnswerYear,
                         SourceCode = item.SourceCode,
                         CreatedAt = item.CreatedAt,
+                        ContentCode = item.ContentCode,
+                        ReviewStatusId = item.ReviewStatusId,
+                        ReviewNote = item.ReviewNote,
                     })
                     .ToList(),
             };
         }
-                public async Task UpdateContentReviewStatusAsync(
+
+        public async Task UpdateContentReviewStatusAsync(
             string contentType,
             int contentId,
             ReviewContentRequestDto request
@@ -1218,9 +1228,7 @@ namespace DigitalStore.Application.Services
                 _ => throw new ArgumentException("Invalid content type."),
             };
 
-            string? reviewNote = request.Status == 2
-                ? request.Note
-                : null;
+            string? reviewNote = request.Status == 2 ? request.Note : null;
 
             await _repository.UpdateContentReviewStatusAsync(
                 entityTypeId,
