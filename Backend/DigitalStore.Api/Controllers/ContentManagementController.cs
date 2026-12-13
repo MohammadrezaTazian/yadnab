@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 using DigitalStore.Application.DTOs;
@@ -224,6 +225,41 @@ namespace DigitalStore.Api.Controllers
             catch (JsonException)
             {
                 return BadRequest(new { message = "Invalid JSON in Data field." });
+            }
+        }
+                [HttpPut("{contentType}/{id:int}/review")]
+        [Authorize(Roles = "ContentManager")]
+        public async Task<IActionResult> UpdateContentReviewStatus(
+            string contentType,
+            int id,
+            [FromBody] ReviewContentRequestDto request
+        )
+        {
+            try
+            {
+                await _service.UpdateContentReviewStatusAsync(
+                    contentType,
+                    id,
+                    request
+                );
+
+                return Ok(
+                    new
+                    {
+                        id,
+                        contentType,
+                        status = request.Status,
+                        message = "Content review status updated successfully.",
+                    }
+                );
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "Content not found." });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
     }

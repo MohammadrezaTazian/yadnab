@@ -146,6 +146,32 @@ CREATE TABLE DifficultyLevels (
 
 
 GO
+-- ReviewStatuses Table
+CREATE TABLE ReviewStatuses (
+    Id          TINYINT        NOT NULL,
+    Title       NVARCHAR (50)  NOT NULL,
+    TitleEn     VARCHAR (50)   NOT NULL,
+    Description NVARCHAR (200) NOT NULL,
+    CONSTRAINT PK_ReviewStatuses PRIMARY KEY (Id),
+    CONSTRAINT UQ_ReviewStatuses_Title UNIQUE (Title),
+    CONSTRAINT UQ_ReviewStatuses_TitleEn UNIQUE (TitleEn)
+);
+
+
+GO
+-- Initial Review Statuses
+INSERT  INTO ReviewStatuses (
+    Id,
+    Title,
+    TitleEn,
+    Description
+)
+VALUES                      (0, N'بررسی نشده', 'Pending', N'محتوا هنوز بررسی نشده است.'),
+                            (1, N'تأیید شده', 'Approved', N'محتوا بررسی شده و مورد تأیید است.'),
+                            (2, N'دارای ایراد', 'Rejected', N'محتوا بررسی شده و دارای ایراد است.');
+
+
+GO
 -- EntityTypes Table (Lookup for ContentImages)
 CREATE TABLE EntityTypes (
     Id       INT           IDENTITY (1, 1) PRIMARY KEY,
@@ -244,19 +270,23 @@ CREATE TABLE CourseTopics (
 GO
 -- Questions Table
 CREATE TABLE Questions (
-    Id                INT            IDENTITY (1, 1) PRIMARY KEY,
-    TopicId           INT            NOT NULL,
-    QuestionText      NVARCHAR (MAX) NOT NULL,
-    Option1           NVARCHAR (MAX) NOT NULL,
-    Option2           NVARCHAR (MAX) NOT NULL,
-    Option3           NVARCHAR (MAX) NOT NULL,
-    Option4           NVARCHAR (MAX) NOT NULL,
-    CorrectOption     INT            NOT NULL,
-    QuestionDesigner  NVARCHAR (100),
-    QuestionYear      INT           ,
-    DifficultyLevelId INT            NOT NULL,
-    SourceCode        NVARCHAR (150) NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_Q001)
-    CreatedAt         DATETIME2      DEFAULT GETDATE(),
+    Id                INT             IDENTITY (1, 1) PRIMARY KEY,
+    TopicId           INT             NOT NULL,
+    QuestionText      NVARCHAR (MAX)  NOT NULL,
+    Option1           NVARCHAR (MAX)  NOT NULL,
+    Option2           NVARCHAR (MAX)  NOT NULL,
+    Option3           NVARCHAR (MAX)  NOT NULL,
+    Option4           NVARCHAR (MAX)  NOT NULL,
+    CorrectOption     INT             NOT NULL,
+    QuestionDesigner  NVARCHAR (100) ,
+    QuestionYear      INT            ,
+    DifficultyLevelId INT             NOT NULL,
+    SourceCode        NVARCHAR (150)  NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_Q001)
+    ReviewStatusId    TINYINT         CONSTRAINT DF_Questions_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewNote        NVARCHAR (1000) NULL,
+    ContentCode       AS              (CONVERT (VARCHAR (20), 'Q-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
+    CreatedAt         DATETIME2       DEFAULT GETDATE(),
+    CONSTRAINT FK_Questions_ReviewStatuses FOREIGN KEY (ReviewStatusId) REFERENCES ReviewStatuses (Id),
     CONSTRAINT FK_Questions_Topics FOREIGN KEY (TopicId) REFERENCES Topics (Id) ON DELETE CASCADE,
     CONSTRAINT FK_Questions_DifficultyLevels FOREIGN KEY (DifficultyLevelId) REFERENCES DifficultyLevels (Id)
 );
@@ -266,15 +296,24 @@ CREATE INDEX IX_Questions_SourceCode
 
 
 GO
+CREATE UNIQUE INDEX UX_Questions_ContentCode
+    ON Questions(ContentCode);
+
+
+GO
 -- DetailedAnswers Table (One-to-Many with Questions: supports multiple solutions per question)
 CREATE TABLE DetailedAnswers (
-    Id           INT            IDENTITY (1, 1) PRIMARY KEY,
-    QuestionId   INT            NOT NULL, -- Removed UNIQUE to allow multiple solutions per question
-    AnswerText   NVARCHAR (MAX),
-    AnswerAuthor NVARCHAR (100),
-    AnswerYear   INT           ,
-    SourceCode   NVARCHAR (150) NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_A001_01)
-    CreatedAt    DATETIME2      DEFAULT GETDATE(),
+    Id             INT             IDENTITY (1, 1) PRIMARY KEY,
+    QuestionId     INT             NOT NULL, -- Removed UNIQUE to allow multiple solutions per question
+    AnswerText     NVARCHAR (MAX) ,
+    AnswerAuthor   NVARCHAR (100) ,
+    AnswerYear     INT            ,
+    SourceCode     NVARCHAR (150)  NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_A001_01)
+    ReviewStatusId TINYINT         CONSTRAINT DF_DetailedAnswers_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewNote     NVARCHAR (1000) NULL,
+    ContentCode    AS              (CONVERT (VARCHAR (20), 'A-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
+    CreatedAt      DATETIME2       DEFAULT GETDATE(),
+    CONSTRAINT FK_DetailedAnswers_ReviewStatuses FOREIGN KEY (ReviewStatusId) REFERENCES ReviewStatuses (Id),
     CONSTRAINT FK_DetailedAnswers_Questions FOREIGN KEY (QuestionId) REFERENCES Questions (Id) ON DELETE CASCADE
 );
 
@@ -283,18 +322,30 @@ CREATE INDEX IX_DetailedAnswers_SourceCode
 
 
 GO
+CREATE UNIQUE INDEX UX_DetailedAnswers_ContentCode
+    ON DetailedAnswers(ContentCode);
+
+
+GO
 -- EducationContents Table
 CREATE TABLE EducationContents (
-    Id          INT            IDENTITY (1, 1) PRIMARY KEY,
-    TopicId     INT            NOT NULL,
-    Title       NVARCHAR (200) NOT NULL,
-    ContentText NVARCHAR (MAX),
-    MediaUrl    NVARCHAR (MAX),
-    MediaType   NVARCHAR (50) , -- 'Text', 'Image', 'Video'
-    TeacherName NVARCHAR (100),
-    CreatedAt   DATETIME2      DEFAULT GETDATE(),
+    Id             INT             IDENTITY (1, 1) PRIMARY KEY,
+    TopicId        INT             NOT NULL,
+    Title          NVARCHAR (200)  NOT NULL,
+    ContentText    NVARCHAR (MAX) ,
+    MediaUrl       NVARCHAR (MAX) ,
+    MediaType      NVARCHAR (50)  , -- 'Text', 'Image', 'Video'
+    TeacherName    NVARCHAR (100) ,
+    ReviewStatusId TINYINT         CONSTRAINT DF_EducationContents_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewNote     NVARCHAR (1000) NULL,
+    ContentCode    AS              (CONVERT (VARCHAR (20), 'C-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
+    CreatedAt      DATETIME2       DEFAULT GETDATE(),
+    CONSTRAINT FK_EducationContents_ReviewStatuses FOREIGN KEY (ReviewStatusId) REFERENCES ReviewStatuses (Id),
     CONSTRAINT FK_EducationContents_Topics FOREIGN KEY (TopicId) REFERENCES Topics (Id) ON DELETE CASCADE
 );
+
+CREATE UNIQUE INDEX UX_EducationContents_ContentCode
+    ON EducationContents(ContentCode);
 
 
 GO
@@ -1908,12 +1959,14 @@ BEGIN
            17. Update education content information
            ============================================= */
         UPDATE dbo.EducationContents
-        SET    TopicId     = @TopicId,
-               Title       = @Title,
-               ContentText = @ContentText,
-               MediaUrl    = @MediaUrl,
-               MediaType   = @MediaType,
-               TeacherName = @TeacherName
+        SET    TopicId        = @TopicId,
+               Title          = @Title,
+               ContentText    = @ContentText,
+               MediaUrl       = @MediaUrl,
+               MediaType      = @MediaType,
+               TeacherName    = @TeacherName,
+               ReviewStatusId = 0,
+               ReviewNote     = NULL
         WHERE  Id = @EducationContentId;
         /* =============================================
            18. Insert new blocks
@@ -2291,7 +2344,9 @@ BEGIN
                CorrectOption     = @CorrectOption,
                DifficultyLevelId = @DifficultyLevelId,
                QuestionDesigner  = @QuestionDesigner,
-               QuestionYear      = @QuestionYear
+               QuestionYear      = @QuestionYear,
+               ReviewStatusId    = 0,
+               ReviewNote        = NULL
         WHERE  Id = @QuestionId;
         /* =============================================
            17. Insert new blocks
@@ -2646,9 +2701,11 @@ BEGIN
            18. Update detailed answer information
            ============================================= */
         UPDATE dbo.DetailedAnswers
-        SET    AnswerText   = @AnswerText,
-               AnswerAuthor = @AnswerAuthor,
-               AnswerYear   = @AnswerYear
+        SET    AnswerText     = @AnswerText,
+               AnswerAuthor   = @AnswerAuthor,
+               AnswerYear     = @AnswerYear,
+               ReviewStatusId = 0,
+               ReviewNote     = NULL
         WHERE  Id = @DetailedAnswerId;
         /* =============================================
            19. Insert new blocks
@@ -2704,6 +2761,70 @@ BEGIN
             ROLLBACK;
         THROW;
     END CATCH
+END
+
+
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateContentReviewStatus
+    @EntityTypeId TINYINT,
+    @EntityId INT,
+    @ReviewStatusId TINYINT,
+    @ReviewNote NVARCHAR (1000)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    -- Validate entity type
+    IF @EntityTypeId IS NULL
+       OR @EntityTypeId NOT IN (1, 2, 3)
+        THROW 50401, 'Invalid entity type.', 1;
+    -- Validate entity ID
+    IF @EntityId IS NULL
+       OR @EntityId <= 0
+        THROW 50402, 'Invalid entity ID.', 1;
+    -- Validate review status
+    IF @ReviewStatusId IS NULL
+       OR @ReviewStatusId NOT IN (0, 1, 2)
+        THROW 50403, 'Invalid review status.', 1;
+    -- Questions
+    IF @EntityTypeId = 1
+    BEGIN
+        UPDATE dbo.Questions
+        SET
+            ReviewStatusId = @ReviewStatusId,
+            ReviewNote = CASE
+                WHEN @ReviewStatusId = 2 THEN @ReviewNote
+                ELSE NULL
+            END
+        WHERE Id = @EntityId;
+    END
+    -- DetailedAnswers
+    ELSE IF @EntityTypeId = 2
+    BEGIN
+        UPDATE dbo.DetailedAnswers
+        SET
+            ReviewStatusId = @ReviewStatusId,
+            ReviewNote = CASE
+                WHEN @ReviewStatusId = 2 THEN @ReviewNote
+                ELSE NULL
+            END
+        WHERE Id = @EntityId;
+    END
+    -- EducationContents
+    ELSE IF @EntityTypeId = 3
+    BEGIN
+        UPDATE dbo.EducationContents
+        SET
+            ReviewStatusId = @ReviewStatusId,
+            ReviewNote = CASE
+                WHEN @ReviewStatusId = 2 THEN @ReviewNote
+                ELSE NULL
+            END
+        WHERE Id = @EntityId;
+    END
+
+    IF @@ROWCOUNT = 0
+        THROW 50404, 'Content not found.', 1;
 END
 
 
@@ -3168,9 +3289,10 @@ BEGIN
     -- 4. Return total count
     --------------------------------------------------
     SELECT COUNT(*) AS TotalCount
-    FROM   #AnswerGrid; --------------------------------------------------
-     -- 5. Sort and paginate
-     --------------------------------------------------
+    FROM   #AnswerGrid;
+    --------------------------------------------------
+    -- 5. Sort and paginate
+    --------------------------------------------------
     WITH     OrderedRows
     AS       (SELECT g.*,
                      ROW_NUMBER() OVER (ORDER BY CASE WHEN @SortBy = N'packagename'

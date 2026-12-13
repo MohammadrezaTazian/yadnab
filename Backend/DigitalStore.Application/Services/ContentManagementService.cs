@@ -1189,5 +1189,45 @@ namespace DigitalStore.Application.Services
                     .ToList(),
             };
         }
+                public async Task UpdateContentReviewStatusAsync(
+            string contentType,
+            int contentId,
+            ReviewContentRequestDto request
+        )
+        {
+            if (string.IsNullOrWhiteSpace(contentType))
+                throw new ArgumentException("Content type is required.");
+
+            if (contentId <= 0)
+                throw new ArgumentException("Invalid content ID.");
+
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+
+            if (request.Status > 2)
+                throw new ArgumentException("Invalid review status.");
+
+            if (request.Note?.Length > 1000)
+                throw new ArgumentException("Review note cannot exceed 1000 characters.");
+
+            byte entityTypeId = contentType.Trim().ToLowerInvariant() switch
+            {
+                "question" => 1,
+                "detailedanswer" => 2,
+                "educationcontent" => 3,
+                _ => throw new ArgumentException("Invalid content type."),
+            };
+
+            string? reviewNote = request.Status == 2
+                ? request.Note
+                : null;
+
+            await _repository.UpdateContentReviewStatusAsync(
+                entityTypeId,
+                contentId,
+                request.Status,
+                reviewNote
+            );
+        }
     }
 }

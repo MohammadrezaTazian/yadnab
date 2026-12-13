@@ -91,5 +91,11 @@ namespace DigitalStore.Domain.Interfaces
         );
         Task<QuestionGridResult> GetQuestionsGridAsync(QuestionGridFilter filter);
         Task<DetailedAnswerGridResult> GetDetailedAnswersGridAsync(DetailedAnswerGridFilter filter);
+        Task UpdateContentReviewStatusAsync(
+            byte entityTypeId,
+            int entityId,
+            byte reviewStatusId,
+            string? reviewNote
+        );
     }
 }

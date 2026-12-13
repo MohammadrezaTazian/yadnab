@@ -1058,7 +1058,66 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 }
             }
         }
+        public async Task UpdateContentReviewStatusAsync(
+            byte entityTypeId,
+            int entityId,
+            byte reviewStatusId,
+            string? reviewNote
+        )
+        {
+            var connection = _context.Database.GetDbConnection();
+            bool wasOpen = connection.State == System.Data.ConnectionState.Open;
 
+            if (!wasOpen)
+                await connection.OpenAsync();
+
+            try
+            {
+                using var command = connection.CreateCommand();
+
+                command.CommandText = "dbo.sp_UpdateContentReviewStatus";
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                command.Parameters.Add(
+                    new SqlParameter("@EntityTypeId", System.Data.SqlDbType.TinyInt)
+                    {
+                        Value = entityTypeId,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@EntityId", System.Data.SqlDbType.Int)
+                    {
+                        Value = entityId,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@ReviewStatusId", System.Data.SqlDbType.TinyInt)
+                    {
+                        Value = reviewStatusId,
+                    }
+                );
+
+                command.Parameters.Add(
+                    new SqlParameter("@ReviewNote", System.Data.SqlDbType.NVarChar, 1000)
+                    {
+                        Value = (object?)reviewNote ?? DBNull.Value,
+                    }
+                );
+
+                await command.ExecuteNonQueryAsync();
+            }
+            catch (SqlException ex) when (ex.Number == 50404)
+            {
+                throw new KeyNotFoundException("Content not found.", ex);
+            }
+            finally
+            {
+                if (!wasOpen)
+                    await connection.CloseAsync();
+            }
+        }
         private async Task<int> ExecuteCreateProcedureAsync(
             string procedureName,
             params SqlParameter[] parameters

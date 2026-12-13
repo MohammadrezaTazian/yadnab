@@ -34,5 +34,10 @@ namespace DigitalStore.Application.Interfaces
         Task<DetailedAnswerGridResultDto> GetDetailedAnswersGridAsync(
             DetailedAnswerGridFilterDto filter
         );
+        Task UpdateContentReviewStatusAsync(
+            string contentType,
+            int contentId,
+            ReviewContentRequestDto request
+        );
     }
 }
