@@ -11,6 +11,9 @@ import 'package:education_app/features/content_management/presentation/bloc/deta
 import 'package:education_app/injection_container.dart';
 import 'package:go_router/go_router.dart';
 import 'package:education_app/core/routes/app_routes.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_review/content_review_bloc.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_review/content_review_event.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_review/content_review_state.dart';
 
 class DetailedAnswerGridPage extends StatelessWidget {
   const DetailedAnswerGridPage({super.key});
@@ -108,9 +111,12 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         'sourceCode': PlutoCell(value: item.sourceCode ?? '—'),
         'createdAt': PlutoCell(
           value: item.createdAt == null
-              ? '—'
+              ? 'â€”'
               : PersianDateHelper.format(item.createdAt!),
         ),
+        'contentCode': PlutoCell(value: item.contentCode),
+        'reviewStatusId': PlutoCell(value: item.reviewStatusId),
+        'reviewNote': PlutoCell(value: item.reviewNote ?? ''),
         'view': PlutoCell(value: item),
         'actions': PlutoCell(value: item),
       },
@@ -158,6 +164,86 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
     setState(() {
       _gridVersion++;
     });
+  }
+
+  String _reviewStatusLabel(int status) {
+    switch (status) {
+      case 0:
+        return 'در انتظار بررسی';
+      case 1:
+        return 'تأیید شده';
+      case 2:
+        return 'رد شده';
+      default:
+        return 'نامشخص';
+    }
+  }
+
+  Future<void> _reviewItem({
+    required DetailedAnswerGridItemModel item,
+    required int status,
+    String? note,
+  }) async {
+    final reviewBloc = context.read<ContentReviewBloc>();
+
+    if (reviewBloc.state.status == ContentReviewStatus.submitting) {
+      return;
+    }
+
+    reviewBloc.add(
+      ReviewContentEvent(
+        contentType: 'DetailedAnswer',
+        contentId: item.detailedAnswerId,
+        status: status,
+        note: note,
+      ),
+    );
+  }
+
+  Future<void> _rejectItem(DetailedAnswerGridItemModel item) async {
+    final controller = TextEditingController();
+
+    try {
+      final note = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('رد پاسخ تشریحی'),
+            content: TextField(
+              controller: controller,
+              maxLength: 1000,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'یادداشت بررسی (اختیاری)',
+                hintText: 'دلیل رد پاسخ تشریحی را وارد کنید...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('انصراف'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, controller.text.trim()),
+                child: const Text('ثبت رد'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted || note == null) return;
+
+      await _reviewItem(
+        item: item,
+        status: 2,
+        note: note.isEmpty ? null : note,
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   List<PlutoColumn> _buildColumns() {
@@ -253,6 +339,51 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         enableEditingMode: false,
       ),
       PlutoColumn(
+        title: 'کد محتوا',
+        field: 'contentCode',
+        type: PlutoColumnType.text(),
+        width: 120,
+        minWidth: 100,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        enableEditingMode: false,
+      ),
+      PlutoColumn(
+        title: 'وضعیت بررسی',
+        field: 'reviewStatusId',
+        type: PlutoColumnType.number(),
+        width: 140,
+        minWidth: 120,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        enableEditingMode: false,
+        renderer: (rendererContext) {
+          final status = rendererContext.cell.value as int;
+
+          return Text(
+            _reviewStatusLabel(status),
+            style: TextStyle(
+              color: switch (status) {
+                1 => Colors.green,
+                2 => Colors.red,
+                _ => Colors.orange,
+              },
+              fontWeight: FontWeight.w600,
+            ),
+          );
+        },
+      ),
+      PlutoColumn(
+        title: 'یادداشت بررسی',
+        field: 'reviewNote',
+        type: PlutoColumnType.text(),
+        width: 220,
+        minWidth: 150,
+        textAlign: PlutoColumnTextAlign.right,
+        titleTextAlign: PlutoColumnTextAlign.right,
+        enableEditingMode: false,
+      ),
+      PlutoColumn(
         title: 'تاریخ ثبت',
         field: 'createdAt',
         type: PlutoColumnType.text(),
@@ -290,20 +421,48 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         title: 'عملیات',
         field: 'actions',
         type: PlutoColumnType.text(),
-        width: 90,
-        minWidth: 80,
+        width: 170,
+        minWidth: 160,
+        enableSorting: false,
+        enableFilterMenuItem: false,
+        enableEditingMode: false,
+        enableContextMenu: false,
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
-        enableEditingMode: false,
-        enableSorting: false,
         renderer: (rendererContext) {
           final item =
               rendererContext.cell.value as DetailedAnswerGridItemModel;
 
-          return IconButton(
-            tooltip: 'ویرایش',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _editItem(item),
+          final isSubmitting =
+              context.watch<ContentReviewBloc>().state.status ==
+              ContentReviewStatus.submitting;
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'ویرایش',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _editItem(item),
+              ),
+              if (item.reviewStatusId != 1)
+                IconButton(
+                  tooltip: 'تأیید',
+                  icon: const Icon(
+                    Icons.check_circle_outline,
+                    color: Colors.green,
+                  ),
+                  onPressed: isSubmitting
+                      ? null
+                      : () => _reviewItem(item: item, status: 1),
+                ),
+              if (item.reviewStatusId != 2)
+                IconButton(
+                  tooltip: 'رد',
+                  icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                  onPressed: isSubmitting ? null : () => _rejectItem(item),
+                ),
+            ],
           );
         },
       ),
@@ -325,83 +484,108 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
           context.go(AppRoutes.contentManagement);
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go(AppRoutes.contentManagement),
-          ),
-          title: const Text('مدیریت پاسخ‌های تشریحی'),
-        ),
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText:
-                            'جستجو در بسته، مبحث، سؤال، پاسخ و نویسنده...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: IconButton(
-                          tooltip: 'پاک کردن جستجو',
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _searchController.clear();
-                            _applySearch();
-                          },
-                        ),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _applySearch(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'جستجو',
-                    onPressed: _applySearch,
-                    icon: const Icon(Icons.search),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: 'بارگذاری مجدد',
-                    onPressed: _refreshGrid,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
+      child: BlocListener<ContentReviewBloc, ContentReviewState>(
+        listenWhen: (previous, current) =>
+            current.contentType == 'DetailedAnswer' &&
+            (current.status == ContentReviewStatus.success ||
+                current.status == ContentReviewStatus.failure),
+        listener: (context, state) {
+          if (state.status == ContentReviewStatus.success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('وضعیت بررسی پاسخ تشریحی با موفقیت ثبت شد.'),
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: PlutoGrid(
-                    key: ValueKey(_gridVersion),
-                    columns: _buildColumns(),
-                    rows: <PlutoRow>[],
-                    mode: PlutoGridMode.readOnly,
-                    onLoaded: (event) {
-                      event.stateManager.setShowColumnFilter(false);
-                    },
-                    createFooter: (stateManager) {
-                      return PlutoLazyPagination(
-                        stateManager: stateManager,
-                        fetch: _fetchPage,
-                        pageSizeToMove: 1,
-                      );
-                    },
-                    configuration: const PlutoGridConfiguration(
-                      enableMoveDownAfterSelecting: false,
-                      enableMoveHorizontalInEditing: false,
+            );
+
+            _refreshGrid();
+          } else if (state.status == ContentReviewStatus.failure) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  state.errorMessage ?? 'ثبت وضعیت بررسی با خطا مواجه شد.',
+                ),
+              ),
+            );
+          }
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.go(AppRoutes.contentManagement),
+            ),
+            title: const Text('مدیریت پاسخ‌های تشریحی'),
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText:
+                              'جستجو در بسته، مبحث، سؤال، پاسخ و نویسنده...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: IconButton(
+                            tooltip: 'پاک کردن جستجو',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              _applySearch();
+                            },
+                          ),
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onSubmitted: (_) => _applySearch(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'جستجو',
+                      onPressed: _applySearch,
+                      icon: const Icon(Icons.search),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'بارگذاری مجدد',
+                      onPressed: _refreshGrid,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: PlutoGrid(
+                      key: ValueKey(_gridVersion),
+                      columns: _buildColumns(),
+                      rows: <PlutoRow>[],
+                      mode: PlutoGridMode.readOnly,
+                      onLoaded: (event) {
+                        event.stateManager.setShowColumnFilter(false);
+                      },
+                      createFooter: (stateManager) {
+                        return PlutoLazyPagination(
+                          stateManager: stateManager,
+                          fetch: _fetchPage,
+                          pageSizeToMove: 1,
+                        );
+                      },
+                      configuration: const PlutoGridConfiguration(
+                        enableMoveDownAfterSelecting: false,
+                        enableMoveHorizontalInEditing: false,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

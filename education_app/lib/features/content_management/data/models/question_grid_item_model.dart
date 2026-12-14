@@ -12,6 +12,9 @@ class QuestionGridItemModel {
   final String? difficultyLevelNameEn;
   final int detailedAnswerCount;
   final DateTime? createdAt;
+  final String contentCode;
+  final int reviewStatusId;
+  final String? reviewNote;
 
   const QuestionGridItemModel({
     required this.questionId,
@@ -27,6 +30,9 @@ class QuestionGridItemModel {
     this.difficultyLevelNameEn,
     this.detailedAnswerCount = 0,
     this.createdAt,
+    required this.contentCode,
+    required this.reviewStatusId,
+    this.reviewNote,
   });
 
   factory QuestionGridItemModel.fromJson(Map<String, dynamic> json) {
@@ -46,6 +52,9 @@ class QuestionGridItemModel {
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.tryParse(json['createdAt'].toString()),
+      contentCode: json['contentCode'] as String,
+      reviewStatusId: (json['reviewStatusId'] as num).toInt(),
+      reviewNote: json['reviewNote'] as String?,
     );
   }
 }

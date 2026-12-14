@@ -38,6 +38,7 @@ import 'package:education_app/features/content_management/presentation/pages/que
 import 'package:education_app/features/content_management/presentation/pages/detailed_answer_form_page.dart';
 import 'package:education_app/features/quiz/data/models/question_model.dart';
 import 'dart:async';
+import 'package:education_app/features/content_management/presentation/bloc/content_review/content_review_bloc.dart';
 
 class AuthRouterRefresh extends ChangeNotifier {
   late final StreamSubscription<AuthState> _subscription;
@@ -185,10 +186,17 @@ class AppRouter {
         // =================== Content Management ===================
         ShellRoute(
           builder: (context, state, child) {
-            return BlocProvider<ContentManagementBloc>(
-              create: (_) =>
-                  getIt<ContentManagementBloc>()
-                    ..add(LoadContentManagementDataEvent()),
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider<ContentManagementBloc>(
+                  create: (_) =>
+                      getIt<ContentManagementBloc>()
+                        ..add(LoadContentManagementDataEvent()),
+                ),
+                BlocProvider<ContentReviewBloc>(
+                  create: (_) => getIt<ContentReviewBloc>(),
+                ),
+              ],
               child: child,
             );
           },

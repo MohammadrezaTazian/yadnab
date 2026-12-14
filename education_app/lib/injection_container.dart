@@ -35,6 +35,9 @@ import 'package:education_app/features/comment/data/repositories/comment_reposit
 import 'package:education_app/features/content_management/data/datasources/detailed_answer_grid_remote_data_source.dart';
 import 'package:education_app/features/content_management/data/repositories/detailed_answer_grid_repository_impl.dart';
 import 'package:education_app/features/content_management/presentation/bloc/detailed_answer_grid/detailed_answer_grid_bloc.dart';
+import 'package:education_app/features/content_management/data/datasources/content_review_remote_data_source.dart';
+import 'package:education_app/features/content_management/data/repositories/content_review_repository_impl.dart';
+import 'package:education_app/features/content_management/presentation/bloc/content_review/content_review_bloc.dart';
 import 'package:education_app/features/comment/domain/repositories/comment_repository.dart';
 import 'package:education_app/features/comment/domain/usecases/get_comments.dart';
 import 'package:education_app/features/comment/domain/usecases/add_comment.dart';
@@ -187,7 +190,16 @@ Future<void> setupDependencyInjection() async {
   getIt.registerLazySingleton<ContentManagementRepository>(
     () => ContentManagementRepositoryImpl(getIt()),
   );
+  // Content Review
+  getIt.registerLazySingleton<ContentReviewRemoteDataSource>(
+    () => ContentReviewRemoteDataSourceImpl(client: getIt<DioClient>().dio),
+  );
 
+  getIt.registerLazySingleton<ContentReviewRepository>(
+    () => ContentReviewRepositoryImpl(getIt()),
+  );
+
+  getIt.registerFactory(() => ContentReviewBloc(repository: getIt()));
   // Education Content Grid
   getIt.registerLazySingleton<EducationContentGridRemoteDataSource>(
     () => EducationContentGridRemoteDataSourceImpl(

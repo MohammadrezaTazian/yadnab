@@ -9,6 +9,9 @@ class EducationContentGridItemModel {
   final String? contentSummary;
   final String? createdByName;
   final DateTime? createdAt;
+  final String contentCode;
+  final int reviewStatusId;
+  final String? reviewNote;
 
   const EducationContentGridItemModel({
     required this.educationContentId,
@@ -21,6 +24,9 @@ class EducationContentGridItemModel {
     this.contentSummary,
     this.createdByName,
     this.createdAt,
+    required this.contentCode,
+    required this.reviewStatusId,
+    this.reviewNote,
   });
 
   factory EducationContentGridItemModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +43,9 @@ class EducationContentGridItemModel {
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.tryParse(json['createdAt'].toString()),
+      contentCode: json['contentCode'] as String,
+      reviewStatusId: (json['reviewStatusId'] as num).toInt(),
+      reviewNote: json['reviewNote'] as String?,
     );
   }
 }

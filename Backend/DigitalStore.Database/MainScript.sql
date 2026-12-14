@@ -2765,7 +2765,7 @@ END
 
 
 GO
- CREATE OR ALTER PROCEDURE dbo.sp_UpdateContentReviewStatus
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateContentReviewStatus
     @EntityTypeId TINYINT,
     @EntityId INT,
     @ReviewStatusId TINYINT,
@@ -2788,44 +2788,34 @@ BEGIN
         THROW 50403, 'Invalid review status.', 1;
     -- Questions
     IF @EntityTypeId = 1
-    BEGIN
-        UPDATE dbo.Questions
-        SET
-            ReviewStatusId = @ReviewStatusId,
-            ReviewNote = CASE
-                WHEN @ReviewStatusId = 2 THEN @ReviewNote
-                ELSE NULL
+        BEGIN
+            UPDATE dbo.Questions
+            SET    ReviewStatusId = @ReviewStatusId,
+                   ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+            WHERE  Id = @EntityId;
+        END
+    ELSE
+        -- DetailedAnswers
+        IF @EntityTypeId = 2
+            BEGIN
+                UPDATE dbo.DetailedAnswers
+                SET    ReviewStatusId = @ReviewStatusId,
+                       ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+                WHERE  Id = @EntityId;
             END
-        WHERE Id = @EntityId;
-    END
-    -- DetailedAnswers
-    ELSE IF @EntityTypeId = 2
-    BEGIN
-        UPDATE dbo.DetailedAnswers
-        SET
-            ReviewStatusId = @ReviewStatusId,
-            ReviewNote = CASE
-                WHEN @ReviewStatusId = 2 THEN @ReviewNote
-                ELSE NULL
-            END
-        WHERE Id = @EntityId;
-    END
-    -- EducationContents
-    ELSE IF @EntityTypeId = 3
-    BEGIN
-        UPDATE dbo.EducationContents
-        SET
-            ReviewStatusId = @ReviewStatusId,
-            ReviewNote = CASE
-                WHEN @ReviewStatusId = 2 THEN @ReviewNote
-                ELSE NULL
-            END
-        WHERE Id = @EntityId;
-    END
-
+        ELSE
+            -- EducationContents
+            IF @EntityTypeId = 3
+                BEGIN
+                    UPDATE dbo.EducationContents
+                    SET    ReviewStatusId = @ReviewStatusId,
+                           ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+                    WHERE  Id = @EntityId;
+                END
     IF @@ROWCOUNT = 0
         THROW 50404, 'Content not found.', 1;
 END
+
 
 GO
 CREATE OR ALTER PROCEDURE dbo.sp_GetEducationContentsGrid
@@ -2911,7 +2901,8 @@ BEGIN
             OR CHARINDEX(@Search, t.Title) > 0
             OR CHARINDEX(@Search, ec.Title) > 0
             OR CHARINDEX(@Search, ISNULL(ec.TeacherName, N'')) > 0
-            OR CHARINDEX(@Search, ISNULL(ec.ContentText, N'')) > 0)
+            OR CHARINDEX(@Search, ISNULL(ec.ContentText, N'')) > 0
+            OR CHARINDEX(@Search, ec.ContentCode) > 0)
            AND (@PackageName IS NULL
                 OR CHARINDEX(@PackageName, p.Title) > 0)
            AND (@TopicTitle IS NULL
@@ -3076,7 +3067,8 @@ BEGIN
             OR p.Title LIKE N'%' + @Search + N'%'
             OR dl.Name LIKE N'%' + @Search + N'%'
             OR dl.NameEn LIKE N'%' + @Search + N'%'
-            OR CONVERT (NVARCHAR (20), q.QuestionYear) LIKE N'%' + @Search + N'%')
+            OR CONVERT (NVARCHAR (20), q.QuestionYear) LIKE N'%' + @Search + N'%'
+            OR q.ContentCode LIKE N'%' + @Search + N'%')
            AND (@PackageName IS NULL
                 OR p.Title LIKE N'%' + @PackageName + N'%')
            AND (@TopicTitle IS NULL
@@ -3281,7 +3273,8 @@ BEGIN
             OR da.SourceCode LIKE N'%' + @Search + N'%'
             OR t.Title LIKE N'%' + @Search + N'%'
             OR p.Title LIKE N'%' + @Search + N'%'
-            OR CONVERT (NVARCHAR (20), da.AnswerYear) LIKE N'%' + @Search + N'%')
+            OR CONVERT (NVARCHAR (20), da.AnswerYear) LIKE N'%' + @Search + N'%'
+            OR da.ContentCode LIKE N'%' + @Search + N'%')
            AND (@PackageName IS NULL
                 OR p.Title LIKE N'%' + @PackageName + N'%')
            AND (@TopicTitle IS NULL
