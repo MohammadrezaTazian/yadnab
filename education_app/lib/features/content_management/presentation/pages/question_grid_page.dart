@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pluto_grid/pluto_grid.dart';
 import 'package:go_router/go_router.dart';
 import 'package:education_app/core/routes/app_routes.dart';
-
+import 'package:education_app/shared/widgets/selectable_pluto_cell.dart';
 import 'package:education_app/core/utils/persian_date_helper.dart';
 import 'package:education_app/features/content_management/data/models/question_grid_item_model.dart';
 import 'package:education_app/features/content_management/data/models/question_grid_query_model.dart';
@@ -252,6 +252,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'عنوان مبحث',
@@ -262,6 +263,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'متن سؤال',
@@ -272,6 +274,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'طراح سؤال',
@@ -282,6 +285,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'سال سؤال',
@@ -292,6 +296,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'سطح دشواری',
@@ -302,6 +307,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'تعداد پاسخ تشریحی',
@@ -312,6 +318,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'کد محتوا',
@@ -322,6 +329,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'وضعیت بررسی',
@@ -357,6 +365,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'مشاهده',
@@ -390,6 +399,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'عملیات',
@@ -548,9 +558,10 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
                           pageSizeToMove: 1,
                         );
                       },
-                      configuration: const PlutoGridConfiguration(
+                      configuration: PlutoGridConfiguration(
                         enableMoveDownAfterSelecting: false,
                         enableMoveHorizontalInEditing: false,
+                        shortcut: selectablePlutoGridShortcut,
                       ),
                     ),
                   ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pluto_grid/pluto_grid.dart';
-
+import 'package:education_app/shared/widgets/selectable_pluto_cell.dart';
 import 'package:education_app/core/utils/persian_date_helper.dart';
 import 'package:education_app/features/content_management/data/models/detailed_answer_grid_item_model.dart';
 import 'package:education_app/features/content_management/data/models/detailed_answer_grid_query_model.dart';
@@ -257,6 +257,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'شناسه سؤال',
@@ -267,6 +268,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'بسته آموزشی',
@@ -277,6 +279,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'عنوان مبحث',
@@ -287,6 +290,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'متن سؤال',
@@ -297,6 +301,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'پاسخ تشریحی',
@@ -307,6 +312,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'نویسنده پاسخ',
@@ -317,6 +323,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'سال پاسخ',
@@ -327,6 +334,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'کد منبع',
@@ -337,6 +345,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'کد محتوا',
@@ -347,6 +356,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'وضعیت بررسی',
@@ -382,6 +392,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'تاریخ ثبت',
@@ -393,6 +404,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'مشاهده',
@@ -577,9 +589,10 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
                           pageSizeToMove: 1,
                         );
                       },
-                      configuration: const PlutoGridConfiguration(
+                      configuration: PlutoGridConfiguration(
                         enableMoveDownAfterSelecting: false,
                         enableMoveHorizontalInEditing: false,
+                        shortcut: selectablePlutoGridShortcut,
                       ),
                     ),
                   ),

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pluto_grid/pluto_grid.dart';
-
+import 'package:education_app/shared/widgets/selectable_pluto_cell.dart';
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/core/utils/persian_date_helper.dart';
 import 'package:education_app/features/content_management/data/models/education_content_grid_item_model.dart';
@@ -249,6 +249,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'عنوان مبحث',
@@ -259,6 +260,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'عنوان محتوا',
@@ -269,6 +271,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'مدرس',
@@ -279,6 +282,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'کد محتوا',
@@ -289,6 +293,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'وضعیت بررسی',
@@ -324,6 +329,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.right,
         titleTextAlign: PlutoColumnTextAlign.right,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'تاریخ ثبت',
@@ -335,6 +341,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
         textAlign: PlutoColumnTextAlign.center,
         titleTextAlign: PlutoColumnTextAlign.center,
         enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
         title: 'مشاهده',
@@ -518,9 +525,10 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
                           pageSizeToMove: 1,
                         );
                       },
-                      configuration: const PlutoGridConfiguration(
+                      configuration: PlutoGridConfiguration(
                         enableMoveDownAfterSelecting: false,
                         enableMoveHorizontalInEditing: false,
+                        shortcut: selectablePlutoGridShortcut,
                       ),
                     ),
                   ),
