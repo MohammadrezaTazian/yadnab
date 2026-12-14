@@ -410,12 +410,14 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           IconButton(
-                            tooltip: AppLocalizations.of(context)!.nextQuestion,
+                            tooltip: AppLocalizations.of(
+                              context,
+                            )!.previousQuestion,
                             onPressed:
                                 detailState != null &&
-                                    detailState.hasNext &&
+                                    detailState.hasPrevious &&
                                     !_isNavigatingQuestion
-                                ? () => _navigateQuestion(context, 1)
+                                ? () => _navigateQuestion(context, -1)
                                 : null,
                             icon: const Icon(Icons.chevron_left),
                           ),
@@ -436,14 +438,12 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                             ),
                           ),
                           IconButton(
-                            tooltip: AppLocalizations.of(
-                              context,
-                            )!.previousQuestion,
+                            tooltip: AppLocalizations.of(context)!.nextQuestion,
                             onPressed:
                                 detailState != null &&
-                                    detailState.hasPrevious &&
+                                    detailState.hasNext &&
                                     !_isNavigatingQuestion
-                                ? () => _navigateQuestion(context, -1)
+                                ? () => _navigateQuestion(context, 1)
                                 : null,
                             icon: const Icon(Icons.chevron_right),
                           ),
