@@ -239,7 +239,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
   }
 
   List<PlutoColumn> _buildColumns() {
-    return [
+    final columns = <PlutoColumn>[
       PlutoColumn(
         title: 'بسته آموزشی',
         field: 'packageName',
@@ -415,6 +415,25 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
           );
         },
       ),
+    ];
+
+    const orderedFields = <String>[
+      'actions',
+      'view',
+      'contentCode',
+      'reviewStatusId',
+      'createdAt',
+      'reviewNote',
+      'title',
+      'teacherName',
+      'packageName',
+      'topicTitle',
+    ];
+
+    return [
+      for (final field in orderedFields)
+        columns.firstWhere((column) => column.field == field),
+      ...columns.where((column) => !orderedFields.contains(column.field)),
     ];
   }
 

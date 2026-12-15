@@ -247,7 +247,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
   }
 
   List<PlutoColumn> _buildColumns() {
-    return [
+    final columns = <PlutoColumn>[
       PlutoColumn(
         title: 'شناسه پاسخ',
         field: 'detailedAnswerId',
@@ -478,6 +478,30 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
           );
         },
       ),
+    ];
+
+    const orderedFields = <String>[
+      'actions',
+      'view',
+      'contentCode',
+      'reviewStatusId',
+      'createdAt',
+      'reviewNote',
+      'questionText',
+      'answerText',
+      'answerAuthor',
+      'detailedAnswerId',
+      'questionId',
+      'packageName',
+      'topicTitle',
+      'answerYear',
+      'sourceCode',
+    ];
+
+    return [
+      for (final field in orderedFields)
+        columns.firstWhere((column) => column.field == field),
+      ...columns.where((column) => !orderedFields.contains(column.field)),
     ];
   }
 

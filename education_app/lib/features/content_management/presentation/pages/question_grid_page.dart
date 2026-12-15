@@ -242,7 +242,7 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
   }
 
   List<PlutoColumn> _buildColumns() {
-    return [
+    final columns = <PlutoColumn>[
       PlutoColumn(
         title: 'بسته آموزشی',
         field: 'packageName',
@@ -448,6 +448,28 @@ class _QuestionGridViewState extends State<_QuestionGridView> {
           );
         },
       ),
+    ];
+
+    const orderedFields = <String>[
+      'actions',
+      'view',
+      'contentCode',
+      'reviewStatusId',
+      'createdAt',
+      'reviewNote',
+      'questionText',
+      'questionDesigner',
+      'packageName',
+      'topicTitle',
+      'questionYear',
+      'difficultyLevelName',
+      'detailedAnswerCount',
+    ];
+
+    return [
+      for (final field in orderedFields)
+        columns.firstWhere((column) => column.field == field),
+      ...columns.where((column) => !orderedFields.contains(column.field)),
     ];
   }
 
