@@ -101,6 +101,8 @@ namespace DigitalStore.Application.Services
             var newRefreshToken = _jwtService.GenerateRefreshToken();
 
             user.RefreshToken = newRefreshToken;
+            user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
+
             await _authRepository.UpdateUserAsync(user);
 
             return new UserDto
