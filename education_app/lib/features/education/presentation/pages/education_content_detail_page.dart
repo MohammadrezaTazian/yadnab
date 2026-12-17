@@ -10,7 +10,7 @@ import 'package:education_app/shared/widgets/dio_network_svg_image.dart';
 import 'package:education_app/shared/theme/app_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:education_app/core/utils/url_helper.dart';
-import 'package:education_app/shared/widgets/latex_text.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
 import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
 import '../widgets/education_content_viewer.dart';
 import 'package:education_app/core/routes/app_routes.dart';
@@ -170,9 +170,9 @@ class _EducationContentDetailPageState
                 icon: const Icon(Icons.arrow_back),
                 onPressed: _handleBack,
               ),
-              title: LatexText(
-                currentContent.title,
-                style: textTheme.titleLarge?.copyWith(
+              title: AxiomAwareTextViewer(
+                content: currentContent.title,
+                textStyle: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
