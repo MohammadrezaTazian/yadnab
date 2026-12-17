@@ -1,4 +1,7 @@
 class ContentBlockInputModel {
+  static int _nextLocalId = 0;
+
+  final String localId;
   final String blockType;
   final int displayOrder;
   final String? textContent;
@@ -7,7 +10,8 @@ class ContentBlockInputModel {
   final String? imageUrl;
   final String? mediaUrl;
 
-  const ContentBlockInputModel({
+  ContentBlockInputModel({
+    String? localId,
     required this.blockType,
     required this.displayOrder,
     this.textContent,
@@ -15,7 +19,9 @@ class ContentBlockInputModel {
     this.contentImageId,
     this.imageUrl,
     this.mediaUrl,
-  });
+  }) : localId =
+           localId ??
+           '${DateTime.now().microsecondsSinceEpoch}_${_nextLocalId++}';
 
   Map<String, dynamic> toJson() => {
     'blockType': blockType,

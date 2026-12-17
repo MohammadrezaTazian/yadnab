@@ -1,6 +1,7 @@
+import 'dart:convert';
+import 'package:axiomtext/axiomtext.dart';
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
-import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,10 +30,21 @@ class QuestionFormPage extends StatefulWidget {
 class _QuestionFormPageState extends State<QuestionFormPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _option1Controller = TextEditingController();
-  final _option2Controller = TextEditingController();
-  final _option3Controller = TextEditingController();
-  final _option4Controller = TextEditingController();
+  final _option1Controller = AxiomTextController();
+  final _option2Controller = AxiomTextController();
+  final _option3Controller = AxiomTextController();
+  final _option4Controller = AxiomTextController();
+
+  bool _option1Ready = false;
+  bool _option2Ready = false;
+  bool _option3Ready = false;
+  bool _option4Ready = false;
+
+  String? _option1PendingContent;
+  String? _option2PendingContent;
+  String? _option3PendingContent;
+  String? _option4PendingContent;
+
   final _designerController = TextEditingController();
   final _yearController = TextEditingController();
 
@@ -61,11 +73,11 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
     }
   }
 
-  void _populateForm(QuestionDetailModel question) {
-    _option1Controller.text = question.option1;
-    _option2Controller.text = question.option2;
-    _option3Controller.text = question.option3;
-    _option4Controller.text = question.option4;
+  Future<void> _populateForm(QuestionDetailModel question) async {
+    _option1PendingContent = question.option1;
+    _option2PendingContent = question.option2;
+    _option3PendingContent = question.option3;
+    _option4PendingContent = question.option4;
 
     _designerController.text = question.questionDesigner ?? '';
     _yearController.text = question.questionYear > 0
@@ -77,6 +89,55 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       _selectedDifficultyLevelId = question.difficultyLevelId;
       _isFormInitialized = true;
     });
+    if (_option1Controller.isReady) {
+      await _onOptionEditorReady(
+        controller: _option1Controller,
+        optionNumber: 1,
+      );
+    }
+
+    if (_option2Controller.isReady) {
+      await _onOptionEditorReady(
+        controller: _option2Controller,
+        optionNumber: 2,
+      );
+    }
+
+    if (_option3Controller.isReady) {
+      await _onOptionEditorReady(
+        controller: _option3Controller,
+        optionNumber: 3,
+      );
+    }
+
+    if (_option4Controller.isReady) {
+      await _onOptionEditorReady(
+        controller: _option4Controller,
+        optionNumber: 4,
+      );
+    }
+  }
+
+  AxiomContent _decodeOptionContent(String raw) {
+    if (raw.trim().isEmpty) {
+      return AxiomContent.markdown('');
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+
+      if (decoded is Map &&
+          decoded['_format'] == 'axiomtext' &&
+          decoded['document'] is Map) {
+        return AxiomContent.json(
+          Map<String, dynamic>.from(decoded['document'] as Map),
+        );
+      }
+    } catch (_) {
+      // داده JSON معتبر نیست؛ به‌عنوان متن قدیمی بررسی می‌شود.
+    }
+
+    return AxiomContent.markdown(raw);
   }
 
   @override
@@ -90,17 +151,61 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
     super.dispose();
   }
 
-  void _clearForm() {
-    _option1Controller.clear();
-    _option2Controller.clear();
-    _option3Controller.clear();
-    _option4Controller.clear();
+  Future<void> _onOptionEditorReady({
+    required AxiomTextController controller,
+    required int optionNumber,
+  }) async {
+    String? pendingContent;
+
+    setState(() {
+      switch (optionNumber) {
+        case 1:
+          _option1Ready = true;
+          pendingContent = _option1PendingContent;
+          _option1PendingContent = null;
+          break;
+        case 2:
+          _option2Ready = true;
+          pendingContent = _option2PendingContent;
+          _option2PendingContent = null;
+          break;
+        case 3:
+          _option3Ready = true;
+          pendingContent = _option3PendingContent;
+          _option3PendingContent = null;
+          break;
+        case 4:
+          _option4Ready = true;
+          pendingContent = _option4PendingContent;
+          _option4PendingContent = null;
+          break;
+      }
+    });
+
+    if (pendingContent != null && pendingContent!.isNotEmpty) {
+      await controller.setContent(_decodeOptionContent(pendingContent!));
+    }
+  }
+
+  Future<void> _clearForm() async {
+    await Future.wait([
+      _option1Controller.setContent(AxiomContent.markdown('')),
+      _option2Controller.setContent(AxiomContent.markdown('')),
+      _option3Controller.setContent(AxiomContent.markdown('')),
+      _option4Controller.setContent(AxiomContent.markdown('')),
+    ]);
+
     _designerController.clear();
     _yearController.clear();
 
     setState(() {
       _correctOption = 1;
       _selectedDifficultyLevelId = null;
+
+      _option1PendingContent = null;
+      _option2PendingContent = null;
+      _option3PendingContent = null;
+      _option4PendingContent = null;
     });
 
     _formKey.currentState?.reset();
@@ -131,8 +236,12 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
     return textParts.join('\n');
   }
 
-  void _submit(ContentManagementState state) {
+  Future<void> _submit(ContentManagementState state) async {
     if (state.status == ContentManagementStatus.submitting) {
+      return;
+    }
+    if (!_option1Ready || !_option2Ready || !_option3Ready || !_option4Ready) {
+      _showMessage('لطفاً صبر کنید تا ویرایشگر گزینه‌ها آماده شود.');
       return;
     }
 
@@ -194,14 +303,35 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       _showMessage('سال سؤال باید عددی باشد.');
       return;
     }
+    List<String?> options;
 
+    try {
+      options = await Future.wait([
+        _getStoredOption(_option1Controller),
+        _getStoredOption(_option2Controller),
+        _getStoredOption(_option3Controller),
+        _getStoredOption(_option4Controller),
+      ]);
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage('ذخیره محتوای گزینه‌ها با خطا مواجه شد.');
+      return;
+    }
+
+    if (!mounted) return;
+
+    if (options.any((option) => option == null)) {
+      _showMessage('لطفاً متن هر چهار گزینه را وارد کنید.');
+      return;
+    }
     final model = CreateQuestionModel(
       topicId: state.selectedTopicId!,
       questionText: _buildQuestionText(state),
-      option1: _option1Controller.text.trim(),
-      option2: _option2Controller.text.trim(),
-      option3: _option3Controller.text.trim(),
-      option4: _option4Controller.text.trim(),
+      option1: options[0]!,
+      option2: options[1]!,
+      option3: options[2]!,
+      option4: options[3]!,
       correctOption: _correctOption,
       difficultyLevelId: _selectedDifficultyLevelId!,
       questionDesigner: _designerController.text.trim().isEmpty
@@ -233,16 +363,32 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<String?> _getStoredOption(AxiomTextController controller) async {
+    final markdown = await controller.getMarkdown();
+
+    if (markdown.trim().isEmpty) {
+      return null;
+    }
+
+    final document = await controller.getJson();
+
+    return jsonEncode({
+      '_format': 'axiomtext',
+      '_version': 1,
+      'document': document,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ContentManagementBloc, ContentManagementState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (widget.isEditMode &&
             !_isFormInitialized &&
             state.status == ContentManagementStatus.ready &&
             state.questionDetail != null &&
             state.editingContentId == widget.questionId) {
-          _populateForm(state.questionDetail!);
+          await _populateForm(state.questionDetail!);
         }
         if (state.status == ContentManagementStatus.success) {
           if (widget.isEditMode) {
@@ -259,7 +405,9 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
                   : 'سؤال با موفقیت ثبت شد. شناسه: $id',
             );
 
-            _clearForm();
+            await _clearForm();
+
+            if (!context.mounted) return;
 
             context.read<ContentManagementBloc>().add(
               ResetContentManagementEvent(),
@@ -318,27 +466,30 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
 
                       _buildOptionField(
                         controller: _option1Controller,
-                        label: 'گزینه اول',
+                        label: 'گزینه ۱',
+                        optionNumber: 1,
                       ),
                       const SizedBox(height: 12),
 
                       _buildOptionField(
                         controller: _option2Controller,
-                        label: 'گزینه دوم',
+                        label: 'گزینه ۲',
+                        optionNumber: 2,
                       ),
                       const SizedBox(height: 12),
 
                       _buildOptionField(
                         controller: _option3Controller,
-                        label: 'گزینه سوم',
+                        label: 'گزینه ۳',
+                        optionNumber: 3,
                       ),
                       const SizedBox(height: 12),
 
                       _buildOptionField(
                         controller: _option4Controller,
-                        label: 'گزینه چهارم',
+                        label: 'گزینه ۴',
+                        optionNumber: 4,
                       ),
-
                       const SizedBox(height: 20),
 
                       _buildSectionTitle(
@@ -473,49 +624,35 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
   }
 
   Widget _buildOptionField({
-    required TextEditingController controller,
+    required AxiomTextController controller,
     required String label,
+    required int optionNumber,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
+        Text(label, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        AxiomTextEditor(
           controller: controller,
-          textDirection: TextDirection.rtl,
-          decoration: InputDecoration(
-            labelText: label,
-            hintText: r'متن یا فرمول ریاضی؛ مثال: $x^2 + 1$',
-            border: const OutlineInputBorder(),
-            alignLabelWithHint: true,
+          initialContent: AxiomContent.markdown(''),
+          placeholder: 'متن $label را وارد کنید...',
+          locale: const Locale('fa'),
+          toolbar: AxiomToolbarMode.native,
+          theme: AxiomEditorTheme.fromTheme(
+            Theme.of(context),
+            fontFamily: 'Vazir',
           ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'این گزینه را وارد کنید.';
-            }
-            return null;
-          },
-        ),
-        ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (context, value, child) {
-            final previewText = value.text.trim();
-            final hasLatex = RegExp(
-              r'\${1,3}[^$]+\${1,3}',
-            ).hasMatch(previewText);
-
-            if (!hasLatex) {
-              return const SizedBox.shrink();
-            }
-
-            return Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: LatexText(
-                previewText,
-                style: Theme.of(context).textTheme.bodyLarge,
-                textDirection: TextDirection.rtl,
-              ),
+          shrinkWrap: true,
+          minHeight: 120,
+          maxHeight: 400,
+          onReady: (readyController) {
+            _onOptionEditorReady(
+              controller: readyController,
+              optionNumber: optionNumber,
             );
           },
+          onLinkTap: (_) {},
         ),
       ],
     );

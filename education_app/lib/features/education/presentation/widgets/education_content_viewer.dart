@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../content_blocks/presentation/widgets/content_text_viewer.dart';
+import '../../../content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
 
 /// Backward-compatible wrapper for the shared content text viewer.
 class EducationContentViewer extends StatelessWidget {
@@ -14,9 +14,6 @@ class EducationContentViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ContentTextViewer(
-      content: content,
-      textStyle: textStyle,
-    );
+    return AxiomAwareTextViewer(content: content, textStyle: textStyle);
   }
 }

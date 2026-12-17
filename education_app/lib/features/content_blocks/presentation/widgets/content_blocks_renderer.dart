@@ -4,6 +4,7 @@ import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import '../../domain/entities/content_block.dart';
 import '../../domain/entities/content_image.dart';
 import 'content_image_viewer.dart';
+import 'axiom_aware_text_viewer.dart';
 import 'content_text_viewer.dart';
 import 'content_video_player.dart';
 
@@ -66,7 +67,7 @@ class ContentBlocksRenderer extends StatelessWidget {
           return null;
         }
 
-        return ContentTextViewer(content: textContent);
+        return AxiomAwareTextViewer(content: textContent);
 
       case 'latex':
         final latexContent = block.textContent;
@@ -75,9 +76,7 @@ class ContentBlocksRenderer extends StatelessWidget {
           return null;
         }
 
-        return ContentTextViewer(
-          content: wrapLatexForDisplay(latexContent),
-        );
+        return ContentTextViewer(content: wrapLatexForDisplay(latexContent));
 
       case 'image':
         final imageId = block.contentImageId;

@@ -4,6 +4,7 @@ import 'package:education_app/l10n/app_localizations.dart';
 import 'package:education_app/features/quiz/domain/entities/detailed_answer.dart';
 import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:education_app/injection_container.dart';
@@ -520,11 +521,14 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                             images: _currentQuestion.questionImages,
                           ),
                         ] else ...[
-                          LatexText(
-                            _currentQuestion.questionText,
-                            style: textTheme.titleMedium?.copyWith(
+                          AxiomAwareTextViewer(
+                            content: _currentQuestion.questionText,
+                            textStyle: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
+                            legacyBuilder: (context, content, style) {
+                              return LatexText(content, style: style);
+                            },
                           ),
 
                           // Embedded Content Images (excluding full page)
@@ -813,7 +817,13 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                 images: answer.answerImages,
               ),
             ] else ...[
-              LatexText(answer.answerText, style: textTheme.bodyMedium),
+              AxiomAwareTextViewer(
+                content: answer.answerText,
+                textStyle: textTheme.bodyMedium,
+                legacyBuilder: (context, content, style) {
+                  return LatexText(content, style: style);
+                },
+              ),
 
               if (answer.contentImages.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -1065,7 +1075,15 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: LatexText(text, style: textTheme.bodyLarge)),
+            Expanded(
+              child: AxiomAwareTextViewer(
+                content: text,
+                textStyle: textTheme.bodyLarge,
+                legacyBuilder: (context, content, style) {
+                  return LatexText(content, style: style);
+                },
+              ),
+            ),
             if (_getOptionIcon(index) != null)
               Icon(_getOptionIcon(index), color: _getOptionIconColor(index)),
           ],

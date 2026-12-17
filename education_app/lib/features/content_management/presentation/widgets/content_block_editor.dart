@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:typed_data';
+import 'package:axiomtext/axiomtext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
@@ -13,7 +15,6 @@ import 'package:education_app/features/content_management/data/models/content_im
 import 'package:education_app/features/content_management/presentation/bloc/content_management_bloc.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_event.dart';
 import 'package:education_app/features/content_management/presentation/bloc/content_management_state.dart';
-import 'package:education_app/features/content_blocks/presentation/widgets/content_text_viewer.dart';
 
 class ContentBlockEditor extends StatelessWidget {
   const ContentBlockEditor({super.key});
@@ -101,7 +102,7 @@ class ContentBlockEditor extends StatelessWidget {
                   final block = state.blocks[index];
 
                   return _ContentBlockCard(
-                    key: ValueKey('content-block-$index-${block.blockType}'),
+                    key: ValueKey(block.localId),
                     index: index,
                     block: block,
                     images: state.images,
@@ -291,21 +292,67 @@ class _TextBlockEditor extends StatefulWidget {
 }
 
 class _TextBlockEditorState extends State<_TextBlockEditor> {
-  late final TextEditingController _controller;
+  late final AxiomTextController _controller;
+  late final AxiomContent _initialContent;
+
+  bool _isReady = false;
+  String? _lastSavedContent;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialText);
+    _controller = AxiomTextController();
+    _initialContent = _decodeInitialContent(widget.initialText);
   }
 
   @override
   void didUpdateWidget(covariant _TextBlockEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.initialText != widget.initialText) {
-      _controller.text = widget.initialText;
+    if (oldWidget.initialText == widget.initialText) return;
+
+    // این تغییر نتیجه ذخیره همین ویرایشگر است؛
+    // نیازی به بارگذاری مجدد سند نیست.
+    if (widget.initialText == _lastSavedContent) {
+      _lastSavedContent = null;
+      return;
     }
+
+    // تغییر از بیرون ویرایشگر انجام شده است.
+    _updateEditorContent(widget.initialText);
+  }
+
+  Future<void> _updateEditorContent(String raw) async {
+    try {
+      await _controller.ready;
+
+      if (!mounted) return;
+
+      await _controller.setContent(_decodeInitialContent(raw));
+    } catch (error) {
+      debugPrint('Failed to update AxiomText content: $error');
+    }
+  }
+
+  AxiomContent _decodeInitialContent(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+
+      if (decoded is Map &&
+          decoded['_format'] == 'axiomtext' &&
+          decoded['_version'] == 1 &&
+          decoded['document'] is Map) {
+        final document = Map<String, dynamic>.from(decoded['document'] as Map);
+
+        return AxiomContent.json(document);
+      }
+    } on FormatException {
+      // Legacy content is loaded as Markdown.
+    } on TypeError {
+      // Invalid wrapper is preserved as legacy text.
+    }
+
+    return AxiomContent.markdown(raw);
   }
 
   @override
@@ -314,29 +361,54 @@ class _TextBlockEditorState extends State<_TextBlockEditor> {
     super.dispose();
   }
 
-  void _save() {
-    final value = _controller.text.trim();
+  Future<void> _save() async {
+    if (!_isReady) return;
 
-    if (value.isEmpty) {
+    try {
+      final text = await _controller.getText();
+
+      if (text.trim().isEmpty) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('لطفاً متن را وارد کنید.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+
+      final document = await _controller.getJson();
+
+      final value = jsonEncode({
+        '_format': 'axiomtext',
+        '_version': 1,
+        'document': document,
+      });
+
+      if (!mounted) return;
+
+      context.read<ContentManagementBloc>().add(
+        UpdateContentBlockEvent(index: widget.index, textContent: value),
+      );
+      _lastSavedContent = value;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('لطفاً متن را وارد کنید.'),
+          content: Text('متن ذخیره شد.'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ذخیره متن با خطا مواجه شد.'),
           duration: Duration(seconds: 2),
         ),
       );
-      return;
     }
-
-    context.read<ContentManagementBloc>().add(
-      UpdateContentBlockEvent(index: widget.index, textContent: value),
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('متن ذخیره شد.'),
-        duration: Duration(seconds: 1),
-      ),
-    );
   }
 
   @override
@@ -344,42 +416,31 @@ class _TextBlockEditorState extends State<_TextBlockEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        AxiomTextEditor(
           controller: _controller,
-          minLines: 3,
-          maxLines: 10,
-          textDirection: TextDirection.rtl,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: 'متن محتوای آموزشی را وارد کنید...',
-            border: OutlineInputBorder(),
-            alignLabelWithHint: true,
+          initialContent: _initialContent,
+          placeholder: 'متن محتوای آموزشی را وارد کنید...',
+          locale: const Locale('fa'),
+          toolbar: AxiomToolbarMode.native,
+          theme: AxiomEditorTheme.fromTheme(
+            Theme.of(context),
+            fontFamily: 'Vazir',
           ),
+          shrinkWrap: true,
+          minHeight: 240,
+          maxHeight: 600,
+          onReady: (_) {
+            if (mounted) {
+              setState(() => _isReady = true);
+            }
+          },
+          onLinkTap: (_) {},
         ),
-
-        if (_controller.text.trim().isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('پیش‌نمایش:', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Theme.of(context).dividerColor),
-            ),
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: ContentTextViewer(content: _controller.text),
-            ),
-          ),
-        ],
         const SizedBox(height: 8),
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: FilledButton.tonalIcon(
-            onPressed: _save,
+            onPressed: _isReady ? _save : null,
             icon: const Icon(Icons.save_outlined),
             label: const Text('ذخیره متن'),
           ),

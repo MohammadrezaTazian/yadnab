@@ -690,6 +690,7 @@ class ContentManagementBloc
     final old = blocks[event.index];
 
     blocks[event.index] = ContentBlockInputModel(
+      localId: old.localId,
       blockType: old.blockType,
       displayOrder: old.displayOrder,
       textContent: event.textContent ?? old.textContent,
@@ -769,6 +770,7 @@ class ContentManagementBloc
     final reorderedBlocks = [
       for (var i = 0; i < blocks.length; i++)
         ContentBlockInputModel(
+          localId: blocks[i].localId,
           blockType: blocks[i].blockType,
           displayOrder: i,
           textContent: blocks[i].textContent,
@@ -810,6 +812,7 @@ class ContentManagementBloc
     final reordered = [
       for (var i = 0; i < blocks.length; i++)
         ContentBlockInputModel(
+          localId: blocks[i].localId,
           blockType: blocks[i].blockType,
           displayOrder: i,
           textContent: blocks[i].textContent,
