@@ -35,6 +35,7 @@ class YadnabAxiomTextView extends StatefulWidget {
     this.onMarkTap,
     this.onLinkTap,
     this.style,
+    this.searchQuery = '',
     this.selectable = true,
     this.pageLabel,
   });
@@ -59,6 +60,7 @@ class YadnabAxiomTextView extends StatefulWidget {
 
   /// Base text style (default: the theme's `bodyLarge`).
   final TextStyle? style;
+  final String searchQuery;
 
   /// Let people select and copy the text.
   final bool selectable;
@@ -130,6 +132,7 @@ class _YadnabAxiomTextViewState extends State<YadnabAxiomTextView> {
           widget.style ??
           theme.textTheme.bodyLarge ??
           const TextStyle(fontSize: 16),
+      searchQuery: widget.searchQuery,
       types: {for (final t in widget.markTypes) t.id: t},
       states: widget.markStates,
       stateStyles: widget.markStateStyles,
@@ -194,6 +197,7 @@ class _Renderer {
     required this.context,
     required this.theme,
     required this.base,
+    required this.searchQuery,
     required this.types,
     required this.states,
     required this.stateStyles,
@@ -206,6 +210,7 @@ class _Renderer {
   final BuildContext context;
   final ThemeData theme;
   final TextStyle base;
+  final String searchQuery;
   final Map<String, AxiomMarkType> types;
   final Map<String, String> states;
   final Map<String, AxiomMarkStateStyle> stateStyles;
@@ -806,7 +811,7 @@ class _Renderer {
         ),
       );
     } else {
-      spans.add(TextSpan(text: text, style: style, recognizer: recognizer));
+      spans.addAll(_highlightedTextSpans(text, style, recognizer));
     }
 
     // A mark's badge goes after its last part.
@@ -844,6 +849,74 @@ class _Renderer {
         );
       }
     }
+    return spans;
+  }
+
+  List<InlineSpan> _highlightedTextSpans(
+    String text,
+    TextStyle style,
+    GestureRecognizer? recognizer,
+  ) {
+    final query = searchQuery.trim();
+
+    if (query.isEmpty) {
+      return [TextSpan(text: text, style: style, recognizer: recognizer)];
+    }
+
+    final lowerText = text.toLowerCase();
+    final lowerQuery = query.toLowerCase();
+
+    final spans = <InlineSpan>[];
+    final scheme = theme.colorScheme;
+
+    var start = 0;
+
+    while (start < text.length) {
+      final matchIndex = lowerText.indexOf(lowerQuery, start);
+
+      if (matchIndex == -1) {
+        spans.add(
+          TextSpan(
+            text: text.substring(start),
+            style: style,
+            recognizer: recognizer,
+          ),
+        );
+        break;
+      }
+
+      if (matchIndex > start) {
+        spans.add(
+          TextSpan(
+            text: text.substring(start, matchIndex),
+            style: style,
+            recognizer: recognizer,
+          ),
+        );
+      }
+
+      final matchStyle = style.backgroundColor == null
+          ? style.copyWith(
+              backgroundColor: scheme.tertiaryContainer,
+              color: scheme.onTertiaryContainer,
+            )
+          : style.copyWith(
+              decoration: TextDecoration.underline,
+              decorationColor: scheme.primary,
+              decorationThickness: 2,
+            );
+
+      spans.add(
+        TextSpan(
+          text: text.substring(matchIndex, matchIndex + lowerQuery.length),
+          style: matchStyle,
+          recognizer: recognizer,
+        ),
+      );
+
+      start = matchIndex + lowerQuery.length;
+    }
+
     return spans;
   }
 

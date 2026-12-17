@@ -1,4 +1,6 @@
-﻿import 'package:education_app/shared/widgets/latex_text.dart';
+import 'package:education_app/features/content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
+import 'package:education_app/shared/utils/axiom_text_search_utils.dart';
+import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -246,13 +248,23 @@ class _QuizListPageContentState extends State<_QuizListPageContent>
                                 ),
                                 title: searchQuery.isNotEmpty
                                     ? HighlightedText(
-                                        text: question.questionText,
+                                        text:
+                                            AxiomTextSearchUtils.extractSearchableText(
+                                              question.questionText,
+                                            ),
                                         query: searchQuery,
                                         style: textTheme.bodyLarge,
                                       )
-                                    : LatexText(
-                                        question.questionText,
-                                        style: textTheme.bodyLarge,
+                                    : AxiomAwareTextViewer(
+                                        content: question.questionText,
+                                        textStyle: textTheme.bodyLarge,
+                                        legacyBuilder:
+                                            (context, content, style) {
+                                              return LatexText(
+                                                content,
+                                                style: style,
+                                              );
+                                            },
                                       ),
                                 trailing: Icon(
                                   Icons.arrow_forward_ios_rounded,

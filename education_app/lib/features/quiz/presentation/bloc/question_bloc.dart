@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../shared/utils/axiom_text_search_utils.dart';
 import '../../domain/entities/question.dart';
 import '../../domain/usecases/get_questions_by_topic.dart';
 import 'question_event.dart';
@@ -144,7 +145,11 @@ class QuestionBloc extends Bloc<QuestionEvent, QuestionState> {
     if (query.isEmpty) return questions;
 
     return questions.where((q) {
-      return q.questionText.toLowerCase().contains(query);
+      final searchableText = AxiomTextSearchUtils.extractSearchableText(
+        q.questionText,
+      );
+
+      return searchableText.toLowerCase().contains(query);
     }).toList();
   }
 
