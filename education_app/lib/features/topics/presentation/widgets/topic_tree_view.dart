@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:education_app/features/topics/domain/entities/topic.dart';
 import 'package:education_app/shared/theme/app_colors.dart';
 import 'package:education_app/shared/widgets/app_search.dart';

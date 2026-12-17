@@ -9,7 +9,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 // Flutter 3.47+ prefers package:material_ui; kept for older Flutter.
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
 import 'package:axiomtext/axiomtext.dart';
@@ -519,7 +519,7 @@ class _Renderer {
       image = Image.network(
         src,
         semanticLabel: alt,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
       );
     }
     if (image == null) return null;
@@ -709,8 +709,9 @@ class _Renderer {
               .first
               .replaceAll(RegExp('["\']'), '')
               .trim();
-          if (family != null && family.isNotEmpty)
+          if (family != null && family.isNotEmpty) {
             style = style.copyWith(fontFamily: family);
+          }
         case 'font_size':
           final px = double.tryParse(
             a['size']?.toString().replaceAll('px', '') ?? '',

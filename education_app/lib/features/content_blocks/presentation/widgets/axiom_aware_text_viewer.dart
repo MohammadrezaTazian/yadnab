@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:axiomtext/axiomtext.dart';
 
 import 'axiom_text_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'content_text_viewer.dart';
 

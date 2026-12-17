@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 
 import '../../domain/entities/content_block.dart';

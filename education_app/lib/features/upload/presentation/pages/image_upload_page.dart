@@ -5,7 +5,7 @@ import 'package:education_app/features/upload/presentation/bloc/upload_event.dar
 import 'package:education_app/features/upload/presentation/bloc/upload_state.dart';
 import 'package:education_app/injection_container.dart';
 import 'package:education_app/shared/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';

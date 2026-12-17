@@ -5,7 +5,7 @@ import 'package:education_app/features/quiz/domain/entities/detailed_answer.dart
 import 'package:education_app/shared/widgets/latex_text.dart';
 import 'package:education_app/features/content_blocks/presentation/widgets/content_blocks_renderer.dart';
 import 'package:education_app/features/content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:education_app/injection_container.dart';
 import 'package:education_app/features/comment/domain/usecases/toggle_like.dart';

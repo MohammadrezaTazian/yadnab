@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:education_app/features/home/presentation/pages/home_page.dart';
 import 'package:education_app/features/profile/presentation/pages/profile_page.dart';

@@ -1,7 +1,6 @@
-﻿import 'package:education_app/shared/network/dio_client.dart';
-import 'package:flutter/material.dart';
+import 'package:education_app/shared/network/dio_client.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:education_app/injection_container.dart';
 import 'package:education_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:education_app/features/auth/presentation/bloc/auth_event.dart';
@@ -63,12 +62,7 @@ class MyApp extends StatelessWidget {
                 : ThemeMode.light,
             locale: Locale(settingsState.languageCode),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             routerConfig: router,
           );
         },

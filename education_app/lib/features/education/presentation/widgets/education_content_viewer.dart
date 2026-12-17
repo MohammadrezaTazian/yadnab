@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../content_blocks/presentation/widgets/axiom_aware_text_viewer.dart';
 
 /// Backward-compatible wrapper for the shared content text viewer.

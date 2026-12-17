@@ -3,7 +3,7 @@ import 'package:axiomtext/axiomtext.dart';
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/question_detail_model.dart';
 import 'package:education_app/features/content_management/data/models/create_question_model.dart';
@@ -389,6 +389,8 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
             state.questionDetail != null &&
             state.editingContentId == widget.questionId) {
           await _populateForm(state.questionDetail!);
+
+          if (!context.mounted) return;
         }
         if (state.status == ContentManagementStatus.success) {
           if (widget.isEditMode) {
