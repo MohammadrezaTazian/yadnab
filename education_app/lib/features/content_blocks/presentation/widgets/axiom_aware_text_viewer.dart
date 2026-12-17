@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:axiomtext/axiomtext.dart';
+
+import 'axiom_text_view.dart';
 import 'package:flutter/material.dart';
 
 import 'content_text_viewer.dart';
@@ -68,7 +70,7 @@ class AxiomAwareTextViewer extends StatelessWidget {
     final axiomContent = _decodeAxiomContent(content);
 
     if (axiomContent != null) {
-      return AxiomTextView(
+      return YadnabAxiomTextView(
         content: axiomContent,
         style: textStyle,
         selectable: true,
