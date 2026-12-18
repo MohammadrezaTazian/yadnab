@@ -1,5 +1,4 @@
-﻿import '../../domain/entities/education_content.dart';
-
+import '../../domain/entities/education_content.dart';
 
 import '../../../content_blocks/data/models/content_image_model.dart';
 import '../../../content_blocks/data/models/content_block_model.dart';
@@ -30,16 +29,26 @@ class EducationContentModel extends EducationContent {
       teacherName: json['teacherName'] as String?,
       createdAt: json['createdAt'] as String? ?? '',
       isLiked: json['isLiked'] as bool? ?? false,
-      images: (json['images'] as List<dynamic>?)
-              ?.map((e) => e is ContentImageModel
-                  ? e
-                  : ContentImageModel.fromJson(Map<String, dynamic>.from(e as Map)))
+      images:
+          (json['images'] as List<dynamic>?)
+              ?.map(
+                (e) => e is ContentImageModel
+                    ? e
+                    : ContentImageModel.fromJson(
+                        Map<String, dynamic>.from(e as Map),
+                      ),
+              )
               .toList() ??
           [],
-      blocks: (json['blocks'] as List<dynamic>?)
-              ?.map((e) => e is ContentBlockModel
-                  ? e
-                  : ContentBlockModel.fromJson(Map<String, dynamic>.from(e as Map)))
+      blocks:
+          (json['blocks'] as List<dynamic>?)
+              ?.map(
+                (e) => e is ContentBlockModel
+                    ? e
+                    : ContentBlockModel.fromJson(
+                        Map<String, dynamic>.from(e as Map),
+                      ),
+              )
               .toList() ??
           [],
     );
@@ -56,30 +65,33 @@ class EducationContentModel extends EducationContent {
       'teacherName': teacherName,
       'createdAt': createdAt,
       'images': images
-          .map((e) => e is ContentImageModel
-              ? e.toJson()
-              : ContentImageModel(
-                  id: e.id,
-                  imageUrl: e.imageUrl,
-                  displayOrder: e.displayOrder,
-                  altText: e.altText,
-                  imageTypeId: e.imageTypeId,
-                ).toJson())
+          .map(
+            (e) => e is ContentImageModel
+                ? e.toJson()
+                : ContentImageModel(
+                    id: e.id,
+                    imageUrl: e.imageUrl,
+                    displayOrder: e.displayOrder,
+                    altText: e.altText,
+                    imageTypeId: e.imageTypeId,
+                  ).toJson(),
+          )
           .toList(),
       'blocks': blocks
-          .map((e) => e is ContentBlockModel
-              ? e.toJson()
-              : ContentBlockModel(
-                  id: e.id,
-                  blockType: e.blockType,
-                  displayOrder: e.displayOrder,
-                  textContent: e.textContent,
-                  contentImageId: e.contentImageId,
-                  mediaUrl: e.mediaUrl,
-                ).toJson())
+          .map(
+            (e) => e is ContentBlockModel
+                ? e.toJson()
+                : ContentBlockModel(
+                    id: e.id,
+                    blockType: e.blockType,
+                    displayOrder: e.displayOrder,
+                    textContent: e.textContent,
+                    contentImageId: e.contentImageId,
+                    mediaUrl: e.mediaUrl,
+                  ).toJson(),
+          )
           .toList(),
       'isLiked': isLiked,
     };
   }
 }
-

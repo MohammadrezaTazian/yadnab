@@ -3,7 +3,7 @@ import '../../domain/entities/education_content.dart';
 
 abstract class EducationContentState extends Equatable {
   const EducationContentState();
-  
+
   @override
   List<Object> get props => [];
 }
@@ -40,7 +40,12 @@ class EducationContentLoaded extends EducationContentState {
   }
 
   @override
-  List<Object> get props => [contents, filteredContents, searchQuery, isSearching];
+  List<Object> get props => [
+    contents,
+    filteredContents,
+    searchQuery,
+    isSearching,
+  ];
 }
 
 class EducationContentDetailLoaded extends EducationContentState {

@@ -40,7 +40,12 @@ class HomeLoaded extends HomeState {
   }
 
   @override
-  List<Object> get props => [packages, filteredPackages, searchQuery, isSearching];
+  List<Object> get props => [
+    packages,
+    filteredPackages,
+    searchQuery,
+    isSearching,
+  ];
 }
 
 class HomeError extends HomeState {

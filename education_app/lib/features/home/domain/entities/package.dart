@@ -18,5 +18,12 @@ class Package extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, title, description, category, imageUrl, price];
+  List<Object?> get props => [
+    id,
+    title,
+    description,
+    category,
+    imageUrl,
+    price,
+  ];
 }

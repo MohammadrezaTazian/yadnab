@@ -45,6 +45,5 @@ class SearchEducationContentEvent extends EducationContentEvent {
 
 class ClearEducationContentSearchEvent extends EducationContentEvent {}
 
-class ToggleEducationContentSearchVisibilityEvent extends EducationContentEvent {}
-
-
+class ToggleEducationContentSearchVisibilityEvent
+    extends EducationContentEvent {}

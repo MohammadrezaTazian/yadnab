@@ -6,7 +6,8 @@ import '../../domain/usecases/get_education_contents_by_topic.dart';
 import '../../domain/usecases/get_education_content_by_id.dart';
 import 'package:education_app/features/comment/domain/usecases/toggle_like.dart';
 
-class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentState> {
+class EducationContentBloc
+    extends Bloc<EducationContentEvent, EducationContentState> {
   final GetEducationContentsByTopic getEducationContentsByTopic;
   final GetEducationContentById getEducationContentById;
   final ToggleLike toggleLike;
@@ -21,7 +22,9 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
     on<ToggleLikeEvent>(_onToggleLike);
     on<SearchEducationContentEvent>(_onSearchEducationContent);
     on<ClearEducationContentSearchEvent>(_onClearEducationContentSearch);
-    on<ToggleEducationContentSearchVisibilityEvent>(_onToggleEducationContentSearchVisibility);
+    on<ToggleEducationContentSearchVisibilityEvent>(
+      _onToggleEducationContentSearchVisibility,
+    );
   }
 
   Future<void> _onGetEducationContentsByTopic(
@@ -32,9 +35,11 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
     final result = await getEducationContentsByTopic(event.topicId);
     result.fold(
       (failure) => emit(EducationContentError(failure.message)),
-      (contents) => emit(EducationContentLoaded(contents, filteredContents: contents)),
+      (contents) =>
+          emit(EducationContentLoaded(contents, filteredContents: contents)),
     );
   }
+
   Future<void> _onGetEducationContentById(
     GetEducationContentByIdEvent event,
     Emitter<EducationContentState> emit,
@@ -48,6 +53,7 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
       (content) => emit(EducationContentDetailLoaded(content)),
     );
   }
+
   void _onSearchEducationContent(
     SearchEducationContentEvent event,
     Emitter<EducationContentState> emit,
@@ -56,10 +62,9 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
       final currentState = state as EducationContentLoaded;
       final query = event.query.trim().toLowerCase();
       final filtered = _filterContents(currentState.contents, query);
-      emit(currentState.copyWith(
-        filteredContents: filtered,
-        searchQuery: query,
-      ));
+      emit(
+        currentState.copyWith(filteredContents: filtered, searchQuery: query),
+      );
     }
   }
 
@@ -69,10 +74,12 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
   ) {
     if (state is EducationContentLoaded) {
       final currentState = state as EducationContentLoaded;
-      emit(currentState.copyWith(
-        filteredContents: currentState.contents,
-        searchQuery: '',
-      ));
+      emit(
+        currentState.copyWith(
+          filteredContents: currentState.contents,
+          searchQuery: '',
+        ),
+      );
     }
   }
 
@@ -83,19 +90,27 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
     if (state is EducationContentLoaded) {
       final currentState = state as EducationContentLoaded;
       final nextIsSearching = !currentState.isSearching;
-      emit(currentState.copyWith(
-        isSearching: nextIsSearching,
-        filteredContents: nextIsSearching ? currentState.filteredContents : currentState.contents,
-        searchQuery: nextIsSearching ? currentState.searchQuery : '',
-      ));
+      emit(
+        currentState.copyWith(
+          isSearching: nextIsSearching,
+          filteredContents: nextIsSearching
+              ? currentState.filteredContents
+              : currentState.contents,
+          searchQuery: nextIsSearching ? currentState.searchQuery : '',
+        ),
+      );
     }
   }
 
-  List<EducationContent> _filterContents(List<EducationContent> contents, String query) {
+  List<EducationContent> _filterContents(
+    List<EducationContent> contents,
+    String query,
+  ) {
     if (query.isEmpty) return contents;
     return contents.where((content) {
       final titleMatch = content.title.toLowerCase().contains(query);
-      final teacherMatch = content.teacherName?.toLowerCase().contains(query) ?? false;
+      final teacherMatch =
+          content.teacherName?.toLowerCase().contains(query) ?? false;
       return titleMatch || teacherMatch;
     }).toList();
   }
@@ -107,10 +122,12 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
     final currentState = state;
 
     if (currentState is EducationContentLoaded) {
-      final result = await toggleLike(ToggleLikeParams(
-        targetId: event.contentId,
-        targetType: 3, // EducationContent
-      ));
+      final result = await toggleLike(
+        ToggleLikeParams(
+          targetId: event.contentId,
+          targetType: 3, // EducationContent
+        ),
+      );
 
       result.fold(
         (failure) {
@@ -131,25 +148,30 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
             return content;
           }).toList();
 
-          emit(currentState.copyWith(
-            contents: updatedContents,
-            filteredContents: updatedFiltered,
-          ));
+          emit(
+            currentState.copyWith(
+              contents: updatedContents,
+              filteredContents: updatedFiltered,
+            ),
+          );
         },
       );
     } else if (currentState is EducationContentDetailLoaded) {
-      final result = await toggleLike(ToggleLikeParams(
-        targetId: event.contentId,
-        targetType: 3, // EducationContent
-      ));
+      final result = await toggleLike(
+        ToggleLikeParams(
+          targetId: event.contentId,
+          targetType: 3, // EducationContent
+        ),
+      );
 
       result.fold(
         (failure) {
           // Silently fail or show error
         },
         (isLiked) {
-          final updatedContent =
-              currentState.content.copyWith(isLiked: isLiked);
+          final updatedContent = currentState.content.copyWith(
+            isLiked: isLiked,
+          );
 
           emit(EducationContentDetailLoaded(updatedContent));
         },
@@ -157,5 +179,3 @@ class EducationContentBloc extends Bloc<EducationContentEvent, EducationContentS
     }
   }
 }
-
-

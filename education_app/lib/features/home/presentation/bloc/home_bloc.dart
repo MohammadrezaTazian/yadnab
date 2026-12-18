@@ -27,18 +27,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }
   }
 
-  void _onSearchPackages(
-    SearchPackagesEvent event,
-    Emitter<HomeState> emit,
-  ) {
+  void _onSearchPackages(SearchPackagesEvent event, Emitter<HomeState> emit) {
     if (state is HomeLoaded) {
       final currentState = state as HomeLoaded;
       final query = event.query.trim().toLowerCase();
       final filtered = _filterPackages(currentState.packages, query);
-      emit(currentState.copyWith(
-        filteredPackages: filtered,
-        searchQuery: query,
-      ));
+      emit(
+        currentState.copyWith(filteredPackages: filtered, searchQuery: query),
+      );
     }
   }
 
@@ -48,10 +44,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) {
     if (state is HomeLoaded) {
       final currentState = state as HomeLoaded;
-      emit(currentState.copyWith(
-        filteredPackages: currentState.packages,
-        searchQuery: '',
-      ));
+      emit(
+        currentState.copyWith(
+          filteredPackages: currentState.packages,
+          searchQuery: '',
+        ),
+      );
     }
   }
 
@@ -62,15 +60,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     if (state is HomeLoaded) {
       final currentState = state as HomeLoaded;
       final nextIsSearching = !currentState.isSearching;
-      emit(currentState.copyWith(
-        isSearching: nextIsSearching,
-        filteredPackages: nextIsSearching ? currentState.filteredPackages : currentState.packages,
-        searchQuery: nextIsSearching ? currentState.searchQuery : '',
-      ));
+      emit(
+        currentState.copyWith(
+          isSearching: nextIsSearching,
+          filteredPackages: nextIsSearching
+              ? currentState.filteredPackages
+              : currentState.packages,
+          searchQuery: nextIsSearching ? currentState.searchQuery : '',
+        ),
+      );
     }
   }
 
-  List<PackageModel> _filterPackages(List<PackageModel> packages, String query) {
+  List<PackageModel> _filterPackages(
+    List<PackageModel> packages,
+    String query,
+  ) {
     if (query.isEmpty) return packages;
     return packages.where((p) {
       final titleMatch = p.title.toLowerCase().contains(query);

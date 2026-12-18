@@ -17,10 +17,9 @@ class EducationContentRepositoryImpl implements EducationContentRepository {
     try {
       final response = await apiService.getEducationContentsByTopic(topicId);
 
-      final List<EducationContent> contents =
-          (response as List)
-              .map((e) => EducationContentModel.fromJson(e))
-              .toList();
+      final List<EducationContent> contents = (response as List)
+          .map((e) => EducationContentModel.fromJson(e))
+          .toList();
 
       return Right(contents);
     } catch (e) {
@@ -35,8 +34,7 @@ class EducationContentRepositoryImpl implements EducationContentRepository {
     try {
       final response = await apiService.getEducationContentById(id);
 
-      final EducationContent content =
-          EducationContentModel.fromJson(response);
+      final EducationContent content = EducationContentModel.fromJson(response);
 
       return Right(content);
     } catch (e) {

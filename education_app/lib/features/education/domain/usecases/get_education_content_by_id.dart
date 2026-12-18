@@ -4,8 +4,7 @@ import '../../../../core/usecases/usecase.dart';
 import '../entities/education_content.dart';
 import '../repositories/education_content_repository.dart';
 
-class GetEducationContentById
-    implements UseCase<EducationContent, int> {
+class GetEducationContentById implements UseCase<EducationContent, int> {
   final EducationContentRepository repository;
 
   GetEducationContentById(this.repository);
