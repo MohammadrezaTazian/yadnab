@@ -1,4 +1,4 @@
-﻿import '../../domain/entities/content_block.dart';
+import '../../domain/entities/content_block.dart';
 
 class ContentBlockModel extends ContentBlock {
   const ContentBlockModel({

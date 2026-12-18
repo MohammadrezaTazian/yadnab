@@ -60,20 +60,14 @@ class ContentImageViewer extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             height: height,
-            child: _buildImage(
-              resolvedPath,
-              height: height,
-            ),
+            child: _buildImage(resolvedPath, height: height),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildImage(
-    String path, {
-    required double height,
-  }) {
+  Widget _buildImage(String path, {required double height}) {
     if (_isSvg) {
       if (_isAsset) {
         return SvgPicture.asset(
@@ -84,11 +78,7 @@ class ContentImageViewer extends StatelessWidget {
         );
       }
 
-      return DioNetworkSvgImage(
-        imageUrl: path,
-        height: height,
-        fit: fit,
-      );
+      return DioNetworkSvgImage(imageUrl: path, height: height, fit: fit);
     }
 
     if (_isAsset) {
@@ -121,9 +111,7 @@ class ContentImageViewer extends StatelessWidget {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: const Center(
-        child: CircularProgressIndicator(),
-      ),
+      child: const Center(child: CircularProgressIndicator()),
     );
   }
 
@@ -131,12 +119,7 @@ class ContentImageViewer extends StatelessWidget {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: const Center(
-        child: Icon(
-          Icons.broken_image_outlined,
-          size: 36,
-        ),
-      ),
+      child: const Center(child: Icon(Icons.broken_image_outlined, size: 36)),
     );
   }
 
@@ -167,19 +150,13 @@ class ContentImageViewer extends StatelessWidget {
                   minScale: 1,
                   maxScale: 5,
                   child: Center(
-                    child: _buildImage(
-                      resolvedPath,
-                      height: previewHeight,
-                    ),
+                    child: _buildImage(resolvedPath, height: previewHeight),
                   ),
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                icon: const Icon(
-                  Icons.close,
-                  color: Colors.white,
-                ),
+                icon: const Icon(Icons.close, color: Colors.white),
                 tooltip: 'Close',
               ),
             ],

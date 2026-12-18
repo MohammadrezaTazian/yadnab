@@ -9,11 +9,7 @@ class ContentTextViewer extends StatelessWidget {
   final String content;
   final TextStyle? textStyle;
 
-  const ContentTextViewer({
-    super.key,
-    required this.content,
-    this.textStyle,
-  });
+  const ContentTextViewer({super.key, required this.content, this.textStyle});
 
   static const Set<String> _knownHeadings = {
     'مقدمه',
@@ -123,7 +119,11 @@ class ContentTextViewer extends StatelessWidget {
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
 
-      if (line.isEmpty || line == r'$' || line == r'\$' || line == r'$$' || line == r'$$$') {
+      if (line.isEmpty ||
+          line == r'$' ||
+          line == r'\$' ||
+          line == r'$$' ||
+          line == r'$$$') {
         // Subtle paragraph spacing for empty lines only
         if (line.isEmpty) {
           widgets.add(const SizedBox(height: 10));
@@ -139,9 +139,13 @@ class ContentTextViewer extends StatelessWidget {
       }
 
       // Bullet List Check (- or * or •)
-      if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
+      if (line.startsWith('- ') ||
+          line.startsWith('* ') ||
+          line.startsWith('• ')) {
         final itemText = line.substring(2).trim();
-        widgets.add(_buildBulletItem(context, itemText, colorScheme, textTheme));
+        widgets.add(
+          _buildBulletItem(context, itemText, colorScheme, textTheme),
+        );
         continue;
       }
 
@@ -150,7 +154,9 @@ class ContentTextViewer extends StatelessWidget {
       if (numMatch != null) {
         final number = numMatch.group(1)!;
         final itemText = numMatch.group(2)!.trim();
-        widgets.add(_buildNumberedItem(context, number, itemText, colorScheme, textTheme));
+        widgets.add(
+          _buildNumberedItem(context, number, itemText, colorScheme, textTheme),
+        );
         continue;
       }
 
@@ -160,11 +166,9 @@ class ContentTextViewer extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 6.0),
           child: LatexText(
             line,
-            style: textStyle ??
-                textTheme.bodyLarge?.copyWith(
-                  height: 1.85,
-                  fontSize: 15.0,
-                ),
+            style:
+                textStyle ??
+                textTheme.bodyLarge?.copyWith(height: 1.85, fontSize: 15.0),
           ),
         ),
       );
@@ -268,11 +272,9 @@ class ContentTextViewer extends StatelessWidget {
           Expanded(
             child: LatexText(
               itemText,
-              style: textStyle ??
-                  textTheme.bodyLarge?.copyWith(
-                    height: 1.85,
-                    fontSize: 15.0,
-                  ),
+              style:
+                  textStyle ??
+                  textTheme.bodyLarge?.copyWith(height: 1.85, fontSize: 15.0),
             ),
           ),
         ],
@@ -311,11 +313,9 @@ class ContentTextViewer extends StatelessWidget {
           Expanded(
             child: LatexText(
               itemText,
-              style: textStyle ??
-                  textTheme.bodyLarge?.copyWith(
-                    height: 1.85,
-                    fontSize: 15.0,
-                  ),
+              style:
+                  textStyle ??
+                  textTheme.bodyLarge?.copyWith(height: 1.85, fontSize: 15.0),
             ),
           ),
         ],
@@ -365,10 +365,7 @@ class ContentTextViewer extends StatelessWidget {
               mathStyle: MathStyle.display,
               onErrorFallback: (err) => SelectableText(
                 '\$\$$mathContent\$\$',
-                style: TextStyle(
-                  color: colorScheme.error,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: colorScheme.error, fontSize: 14),
               ),
             ),
           ),
@@ -386,22 +383,43 @@ class ContentTextViewer extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     // 1. Check if this is a flow sequence with arrows (e.g. \implies, \rightarrow, \xrightarrow{})
-    final arrowRegex = RegExp(r'(\\implies|\\Longrightarrow|\\Rightarrow|\\rightarrow|\\to|\\xrightarrow\{[^}]*\})');
+    final arrowRegex = RegExp(
+      r'(\\implies|\\Longrightarrow|\\Rightarrow|\\rightarrow|\\to|\\xrightarrow\{[^}]*\})',
+    );
     if (arrowRegex.hasMatch(mathContent)) {
-      return _buildFlowSequenceCard(context, mathContent, colorScheme, textTheme, isDark);
+      return _buildFlowSequenceCard(
+        context,
+        mathContent,
+        colorScheme,
+        textTheme,
+        isDark,
+      );
     }
 
     // 2. Check if this is a Quran verse or quote
-    final isQuote = mathContent.contains('«') ||
+    final isQuote =
+        mathContent.contains('«') ||
         mathContent.contains('سوره') ||
         mathContent.contains('آیه') ||
         mathContent.contains('حدیث');
     if (isQuote) {
-      return _buildQuoteCard(context, mathContent, colorScheme, textTheme, isDark);
+      return _buildQuoteCard(
+        context,
+        mathContent,
+        colorScheme,
+        textTheme,
+        isDark,
+      );
     }
 
     // 3. Mixed math + Persian (e.g. x >= 5 \quad \text{یا} \quad x <= -5)
-    return _buildMixedMathCard(context, mathContent, colorScheme, textTheme, isDark);
+    return _buildMixedMathCard(
+      context,
+      mathContent,
+      colorScheme,
+      textTheme,
+      isDark,
+    );
   }
 
   Widget _buildFlowSequenceCard(
@@ -411,7 +429,9 @@ class ContentTextViewer extends StatelessWidget {
     TextTheme textTheme,
     bool isDark,
   ) {
-    final arrowRegex = RegExp(r'(\\implies|\\Longrightarrow|\\Rightarrow|\\rightarrow|\\to|\\xrightarrow\{[^}]*\})');
+    final arrowRegex = RegExp(
+      r'(\\implies|\\Longrightarrow|\\Rightarrow|\\rightarrow|\\to|\\xrightarrow\{[^}]*\})',
+    );
     final matches = arrowRegex.allMatches(mathContent).toList();
 
     final List<Widget> flowItems = [];
@@ -429,7 +449,9 @@ class ContentTextViewer extends StatelessWidget {
       // The arrow itself
       final arrowStr = match.group(0)!;
       String? arrowLabel;
-      final xArrowMatch = RegExp(r'\\xrightarrow\{([^}]*)\}').firstMatch(arrowStr);
+      final xArrowMatch = RegExp(
+        r'\\xrightarrow\{([^}]*)\}',
+      ).firstMatch(arrowStr);
       if (xArrowMatch != null) {
         arrowLabel = cleanLatexForPersian(xArrowMatch.group(1) ?? '');
       }
@@ -530,11 +552,7 @@ class ContentTextViewer extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Icon(
-            Icons.arrow_back_rounded,
-            size: 20,
-            color: colorScheme.primary,
-          ),
+          Icon(Icons.arrow_back_rounded, size: 20, color: colorScheme.primary),
         ],
       );
     }
@@ -598,11 +616,18 @@ class ContentTextViewer extends StatelessWidget {
             if (citation.isNotEmpty) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.6)
-                      : colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
+                      ? colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.6,
+                        )
+                      : colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.8,
+                        ),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

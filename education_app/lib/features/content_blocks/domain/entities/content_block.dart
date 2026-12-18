@@ -1,4 +1,4 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 
 class ContentBlock extends Equatable {
   final int id;
@@ -19,11 +19,11 @@ class ContentBlock extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        blockType,
-        displayOrder,
-        textContent,
-        contentImageId,
-        mediaUrl,
-      ];
+    id,
+    blockType,
+    displayOrder,
+    textContent,
+    contentImageId,
+    mediaUrl,
+  ];
 }
