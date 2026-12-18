@@ -1,5 +1,8 @@
 ﻿$ErrorActionPreference = "Stop"
 
+# Use local Pub Cache
+$env:PUB_CACHE = "D:\Pub\Cache"
+
 # Use Myket Pub mirror
 $env:PUB_HOSTED_URL = "https://pub.myket.ir"
 $env:FLUTTER_STORAGE_BASE_URL = "https://pub.myket.ir"
