@@ -156,7 +156,8 @@ class AppLocalizationsFa extends AppLocalizations {
   String get confirmReset => 'تایید بازنشانی';
 
   @override
-  String get resetConfirmMessage => 'آیا مطمئن هستید که می‌خواهید تمام تنظیمات را به حالت پیش‌فرض برگردانید؟';
+  String get resetConfirmMessage =>
+      'آیا مطمئن هستید که می‌خواهید تمام تنظیمات را به حالت پیش‌فرض برگردانید؟';
 
   @override
   String get cancel => 'لغو';

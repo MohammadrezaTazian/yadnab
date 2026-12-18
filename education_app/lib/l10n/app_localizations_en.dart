@@ -156,7 +156,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmReset => 'Confirm Reset';
 
   @override
-  String get resetConfirmMessage => 'Are you sure you want to reset all settings to default?';
+  String get resetConfirmMessage =>
+      'Are you sure you want to reset all settings to default?';
 
   @override
   String get cancel => 'Cancel';
@@ -243,7 +244,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noFullQuestionImage => 'No full image is registered for this question.';
+  String get noFullQuestionImage =>
+      'No full image is registered for this question.';
 
   @override
   String get backToTextView => 'Back to Text View';
