@@ -5,8 +5,16 @@ import 'package:education_app/features/upload/data/models/entity_search_result.d
 import 'package:image_picker/image_picker.dart';
 
 abstract class UploadDataSource {
-  Future<List<EntitySearchResult>> searchEntities(int entityTypeId, String? searchText);
-  Future<void> uploadImage(int entityTypeId, int entityId, XFile imageFile, String? altText);
+  Future<List<EntitySearchResult>> searchEntities(
+    int entityTypeId,
+    String? searchText,
+  );
+  Future<void> uploadImage(
+    int entityTypeId,
+    int entityId,
+    XFile imageFile,
+    String? altText,
+  );
 }
 
 class UploadDataSourceImpl implements UploadDataSource {
@@ -16,7 +24,10 @@ class UploadDataSourceImpl implements UploadDataSource {
   UploadDataSourceImpl({required this.client, required this.configService});
 
   @override
-  Future<List<EntitySearchResult>> searchEntities(int entityTypeId, String? searchText) async {
+  Future<List<EntitySearchResult>> searchEntities(
+    int entityTypeId,
+    String? searchText,
+  ) async {
     try {
       final baseUrl = configService.apiBaseUrl;
       final response = await client.get(
@@ -39,21 +50,23 @@ class UploadDataSourceImpl implements UploadDataSource {
   }
 
   @override
-  Future<void> uploadImage(int entityTypeId, int entityId, XFile imageFile, String? altText) async {
+  Future<void> uploadImage(
+    int entityTypeId,
+    int entityId,
+    XFile imageFile,
+    String? altText,
+  ) async {
     try {
       final baseUrl = configService.apiBaseUrl;
-      
+
       // Read bytes from XFile
       final bytes = await imageFile.readAsBytes();
-      
+
       final formData = FormData.fromMap({
         'EntityTypeId': entityTypeId,
         'EntityId': entityId,
         'AltText': altText,
-        'ImageFile': MultipartFile.fromBytes(
-          bytes,
-          filename: imageFile.name,
-        ),
+        'ImageFile': MultipartFile.fromBytes(bytes, filename: imageFile.name),
       });
 
       final response = await client.post(

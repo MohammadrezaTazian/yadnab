@@ -5,8 +5,16 @@ import 'package:education_app/features/upload/data/models/entity_search_result.d
 import 'package:image_picker/image_picker.dart';
 
 abstract class UploadRepository {
-  Future<Either<Failure, List<EntitySearchResult>>> searchEntities(int entityTypeId, String? searchText);
-  Future<Either<Failure, void>> uploadImage(int entityTypeId, int entityId, XFile imageFile, String? altText);
+  Future<Either<Failure, List<EntitySearchResult>>> searchEntities(
+    int entityTypeId,
+    String? searchText,
+  );
+  Future<Either<Failure, void>> uploadImage(
+    int entityTypeId,
+    int entityId,
+    XFile imageFile,
+    String? altText,
+  );
 }
 
 class UploadRepositoryImpl implements UploadRepository {
@@ -15,7 +23,10 @@ class UploadRepositoryImpl implements UploadRepository {
   UploadRepositoryImpl(this.dataSource);
 
   @override
-  Future<Either<Failure, List<EntitySearchResult>>> searchEntities(int entityTypeId, String? searchText) async {
+  Future<Either<Failure, List<EntitySearchResult>>> searchEntities(
+    int entityTypeId,
+    String? searchText,
+  ) async {
     try {
       final result = await dataSource.searchEntities(entityTypeId, searchText);
       return Right(result);
@@ -25,7 +36,12 @@ class UploadRepositoryImpl implements UploadRepository {
   }
 
   @override
-  Future<Either<Failure, void>> uploadImage(int entityTypeId, int entityId, XFile imageFile, String? altText) async {
+  Future<Either<Failure, void>> uploadImage(
+    int entityTypeId,
+    int entityId,
+    XFile imageFile,
+    String? altText,
+  ) async {
     try {
       await dataSource.uploadImage(entityTypeId, entityId, imageFile, altText);
       return const Right(null);

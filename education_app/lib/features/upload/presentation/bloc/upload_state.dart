@@ -2,7 +2,15 @@ import 'package:education_app/features/upload/data/models/entity_search_result.d
 import 'package:equatable/equatable.dart';
 import 'package:image_picker/image_picker.dart';
 
-enum UploadStatus { initial, searching, searchLoaded, searchError, uploading, success, error }
+enum UploadStatus {
+  initial,
+  searching,
+  searchLoaded,
+  searchError,
+  uploading,
+  success,
+  error,
+}
 
 class UploadState extends Equatable {
   final UploadStatus status;
@@ -41,11 +49,11 @@ class UploadState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        searchResults,
-        errorMessage,
-        selectedEntityId,
-        selectedEntityTitle,
-        selectedImage,
-      ];
+    status,
+    searchResults,
+    errorMessage,
+    selectedEntityId,
+    selectedEntityTitle,
+    selectedImage,
+  ];
 }

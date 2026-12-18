@@ -27,31 +27,31 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: UploadStatus.searchError,
-        errorMessage: 'خطا در جستجوی محتوا',
-      )),
-      (searchResults) => emit(state.copyWith(
-        status: UploadStatus.searchLoaded,
-        searchResults: searchResults,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: UploadStatus.searchError,
+          errorMessage: 'خطا در جستجوی محتوا',
+        ),
+      ),
+      (searchResults) => emit(
+        state.copyWith(
+          status: UploadStatus.searchLoaded,
+          searchResults: searchResults,
+        ),
+      ),
     );
   }
 
-  void _onSelectEntity(
-    SelectEntityEvent event,
-    Emitter<UploadState> emit,
-  ) {
-    emit(state.copyWith(
-      selectedEntityId: event.entityId,
-      selectedEntityTitle: event.entityTitle,
-    ));
+  void _onSelectEntity(SelectEntityEvent event, Emitter<UploadState> emit) {
+    emit(
+      state.copyWith(
+        selectedEntityId: event.entityId,
+        selectedEntityTitle: event.entityTitle,
+      ),
+    );
   }
 
-  void _onPickImage(
-    PickImageEvent event,
-    Emitter<UploadState> emit,
-  ) {
+  void _onPickImage(PickImageEvent event, Emitter<UploadState> emit) {
     emit(state.copyWith(selectedImage: event.image));
   }
 
@@ -74,16 +74,20 @@ class UploadBloc extends Bloc<UploadEvent, UploadState> {
     );
 
     result.fold(
-      (failure) => emit(state.copyWith(
-        status: UploadStatus.error,
-        errorMessage: 'خطا در آپلود تصویر',
-      )),
-      (_) => emit(state.copyWith(
-        status: UploadStatus.success,
-        selectedImage: null, // Clear image after success
-        selectedEntityId: null, // Reset selection
-        selectedEntityTitle: null,
-      )),
+      (failure) => emit(
+        state.copyWith(
+          status: UploadStatus.error,
+          errorMessage: 'خطا در آپلود تصویر',
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(
+          status: UploadStatus.success,
+          selectedImage: null, // Clear image after success
+          selectedEntityId: null, // Reset selection
+          selectedEntityTitle: null,
+        ),
+      ),
     );
   }
 
