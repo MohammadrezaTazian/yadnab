@@ -35,9 +35,7 @@ class AppTheme {
         color: AppColors.cardLight,
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.08),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -75,7 +73,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: AppColors.primaryLight, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       fontFamily: 'Vazir',
       textTheme: const TextTheme(
@@ -103,22 +104,13 @@ class AppTheme {
           fontSize: 14,
           color: AppColors.textSecondaryLight,
         ),
-        bodyLarge: TextStyle(
-          fontSize: 16,
-          color: AppColors.textPrimaryLight,
-        ),
+        bodyLarge: TextStyle(fontSize: 16, color: AppColors.textPrimaryLight),
         bodyMedium: TextStyle(
           fontSize: 14,
           color: AppColors.textSecondaryLight,
         ),
-        bodySmall: TextStyle(
-          fontSize: 12,
-          color: AppColors.textTertiaryLight,
-        ),
-      ).apply(
-        fontFamily: 'Vazir',
-        fontSizeFactor: fontScale,
-      ),
+        bodySmall: TextStyle(fontSize: 12, color: AppColors.textTertiaryLight),
+      ).apply(fontFamily: 'Vazir', fontSizeFactor: fontScale),
     );
   }
 
@@ -153,9 +145,7 @@ class AppTheme {
         color: AppColors.cardDark,
         elevation: 4,
         shadowColor: Colors.black.withValues(alpha: 0.3),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -193,7 +183,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: AppColors.primaryDark, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       fontFamily: 'Vazir',
       textTheme: const TextTheme(
@@ -217,30 +210,12 @@ class AppTheme {
           fontSize: 16,
           color: AppColors.textPrimaryDark,
         ),
-        titleSmall: TextStyle(
-          fontSize: 14,
-          color: AppColors.textSecondaryDark,
-        ),
-        bodyLarge: TextStyle(
-          fontSize: 16,
-          color: AppColors.textPrimaryDark,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          color: AppColors.textSecondaryDark,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12,
-          color: AppColors.textTertiaryDark,
-        ),
-      ).apply(
-        fontFamily: 'Vazir',
-        fontSizeFactor: fontScale,
-      ),
-      iconTheme: const IconThemeData(
-        color: AppColors.textPrimaryDark,
-      ),
+        titleSmall: TextStyle(fontSize: 14, color: AppColors.textSecondaryDark),
+        bodyLarge: TextStyle(fontSize: 16, color: AppColors.textPrimaryDark),
+        bodyMedium: TextStyle(fontSize: 14, color: AppColors.textSecondaryDark),
+        bodySmall: TextStyle(fontSize: 12, color: AppColors.textTertiaryDark),
+      ).apply(fontFamily: 'Vazir', fontSizeFactor: fontScale),
+      iconTheme: const IconThemeData(color: AppColors.textPrimaryDark),
     );
   }
 }
-

@@ -21,8 +21,8 @@ class SearchAppBarAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor = color ??
-        (isDark ? AppColors.textPrimaryDark : AppColors.onPrimary);
+    final iconColor =
+        color ?? (isDark ? AppColors.textPrimaryDark : AppColors.onPrimary);
 
     return IconButton(
       icon: AnimatedSwitcher(
@@ -210,7 +210,8 @@ class HighlightedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultStyle = style ??
+    final defaultStyle =
+        style ??
         TextStyle(
           fontWeight: FontWeight.w600,
           fontSize: 16,
@@ -350,11 +351,7 @@ class SliverSearchEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverFillRemaining(
-      child: SearchEmptyState(
-        query: query,
-        title: title,
-        subtitle: subtitle,
-      ),
+      child: SearchEmptyState(query: query, title: title, subtitle: subtitle),
     );
   }
 }

@@ -40,39 +40,39 @@ class _DioNetworkSvgImageState extends State<DioNetworkSvgImage> {
           sendTimeout: const Duration(seconds: 10),
         ),
       );
-      
+
       if (response.statusCode == 200) {
         final data = response.data.toString();
         // Simple validation: check if it looks like SVG
         if (data.contains('<svg')) {
-           if (mounted) {
+          if (mounted) {
             setState(() {
               _svgString = data;
               _isLoading = false;
             });
-           }
+          }
         } else {
-           if (mounted) {
-             setState(() {
-               _errorMessage = 'Invalid SVG data';
-               _isLoading = false;
-             });
-           }
+          if (mounted) {
+            setState(() {
+              _errorMessage = 'Invalid SVG data';
+              _isLoading = false;
+            });
+          }
         }
       } else {
         if (mounted) {
-            setState(() {
-              _errorMessage = 'Error ${response.statusCode}';
-              _isLoading = false;
-            });
+          setState(() {
+            _errorMessage = 'Error ${response.statusCode}';
+            _isLoading = false;
+          });
         }
       }
     } catch (e) {
       if (mounted) {
-          setState(() {
-            _errorMessage = e.toString();
-            _isLoading = false;
-          });
+        setState(() {
+          _errorMessage = e.toString();
+          _isLoading = false;
+        });
       }
     }
   }
@@ -82,7 +82,7 @@ class _DioNetworkSvgImageState extends State<DioNetworkSvgImage> {
     if (_isLoading) {
       return SizedBox(
         height: widget.height,
-        width: widget.height, 
+        width: widget.height,
         child: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -96,7 +96,10 @@ class _DioNetworkSvgImageState extends State<DioNetworkSvgImage> {
             children: [
               const Icon(Icons.error, color: Colors.red),
               const SizedBox(height: 4),
-              Text('Error', style: TextStyle(fontSize: 10, color: Colors.grey[600])),
+              Text(
+                'Error',
+                style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+              ),
             ],
           ),
         ),

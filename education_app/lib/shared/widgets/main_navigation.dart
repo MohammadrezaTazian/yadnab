@@ -77,4 +77,3 @@ class MainNavigationPage extends StatelessWidget {
     );
   }
 }
-

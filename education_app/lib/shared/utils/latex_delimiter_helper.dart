@@ -17,7 +17,6 @@ String wrapLatexForDisplay(String content) {
   return r'$$' + value + r'$$';
 }
 
-
 // Removes surrounding LaTeX delimiters before passing content to Math.tex.
 String unwrapLatexDelimiters(String content) {
   final value = content.trim();

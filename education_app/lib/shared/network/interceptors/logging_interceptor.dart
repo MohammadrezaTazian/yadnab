@@ -8,9 +8,7 @@ class LoggingInterceptor extends Interceptor {
     debugPrint('>>> REQUEST [${options.method}] => ${options.path}');
     debugPrint('>>> Authorization: ${options.headers['Authorization']}');
 
-    developer.log(
-      'REQUEST[${options.method}] => PATH: ${options.path}',
-    );
+    developer.log('REQUEST[${options.method}] => PATH: ${options.path}');
 
     handler.next(options);
   }
@@ -34,9 +32,7 @@ class LoggingInterceptor extends Interceptor {
       '<<< ERROR [${err.response?.statusCode}] => ${err.requestOptions.path}',
     );
 
-    debugPrint(
-      '<<< ERROR MESSAGE: ${err.message}',
-    );
+    debugPrint('<<< ERROR MESSAGE: ${err.message}');
 
     developer.log(
       'ERROR[${err.response?.statusCode}] => PATH: ${err.requestOptions.path}',

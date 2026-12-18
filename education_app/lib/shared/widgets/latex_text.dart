@@ -4,7 +4,9 @@ import 'package:flutter_math_fork/flutter_math.dart';
 /// Returns true if the string is purely mathematical (does not contain Persian/Arabic text).
 bool isMathContent(String content) {
   // Unicode ranges for Arabic (0600-06FF) and Persian extended (FB50-FDFF, FE70-FEFF)
-  final persianArabicRegex = RegExp(r'[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]');
+  final persianArabicRegex = RegExp(
+    r'[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]',
+  );
   return !persianArabicRegex.hasMatch(content);
 }
 
@@ -12,9 +14,15 @@ bool isMathContent(String content) {
 String cleanLatexForPersian(String input) {
   var res = input;
   // 1. Remove \text{...} wrappers but keep inner content
-  res = res.replaceAllMapped(RegExp(r'\\text\{([^}]*)\}'), (m) => m.group(1) ?? '');
+  res = res.replaceAllMapped(
+    RegExp(r'\\text\{([^}]*)\}'),
+    (m) => m.group(1) ?? '',
+  );
   // 2. Map implication and arrows to readable RTL arrows or symbols
-  res = res.replaceAll(RegExp(r'\\(?:implies|Longrightarrow|Rightarrow)'), ' ⟵ ');
+  res = res.replaceAll(
+    RegExp(r'\\(?:implies|Longrightarrow|Rightarrow)'),
+    ' ⟵ ',
+  );
   res = res.replaceAll(RegExp(r'\\(?:rightarrow|to)'), ' ← ');
   res = res.replaceAllMapped(RegExp(r'\\xrightarrow\{([^}]*)\}'), (m) {
     final inner = cleanLatexForPersian(m.group(1) ?? '');
@@ -54,18 +62,14 @@ class LatexText extends StatelessWidget {
       regex,
       onMatch: (Match match) {
         final isDisplay = match.group(1) != null;
-        var mathContent = (isDisplay ? match.group(1) : match.group(2))?.trim() ?? '';
+        var mathContent =
+            (isDisplay ? match.group(1) : match.group(2))?.trim() ?? '';
         mathContent = mathContent.replaceAll(RegExp(r'^\$+|\$+$'), '').trim();
 
         // If content is Persian/Arabic text, render as plain RTL text span
         if (!isMathContent(mathContent)) {
           final clean = cleanLatexForPersian(mathContent);
-          spans.add(
-            TextSpan(
-              text: clean,
-              style: style,
-            ),
-          );
+          spans.add(TextSpan(text: clean, style: style));
           return match.group(0)!;
         }
 
@@ -83,10 +87,8 @@ class LatexText extends StatelessWidget {
                   mathContent,
                   textStyle: style?.copyWith(fontFamily: 'SansSerif'),
                   mathStyle: isDisplay ? MathStyle.display : MathStyle.text,
-                  onErrorFallback: (err) => Text(
-                    match.group(0) ?? mathContent,
-                    style: style,
-                  ),
+                  onErrorFallback: (err) =>
+                      Text(match.group(0) ?? mathContent, style: style),
                 ),
               ),
             ),
@@ -104,12 +106,7 @@ class LatexText extends StatelessWidget {
           // Remove stray lone $ or \$ that might come from malformed inputs
           cleanText = cleanText.replaceAll(r'\$', '');
           if (cleanText.isNotEmpty) {
-            spans.add(
-              TextSpan(
-                text: cleanText,
-                style: style,
-              ),
-            );
+            spans.add(TextSpan(text: cleanText, style: style));
           }
         }
         return nonMatch;
@@ -126,4 +123,3 @@ class LatexText extends StatelessWidget {
     );
   }
 }
-
