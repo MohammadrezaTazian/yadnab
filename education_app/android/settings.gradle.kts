@@ -9,12 +9,20 @@
 
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
-    repositories {
-        maven { url = uri("https://maven.myket.ir") }
-        google()
-        mavenCentral()
-        gradlePluginPortal()
+repositories {
+    gradlePluginPortal()
+
+    maven {
+        url = uri("https://maven.myket.ir")
+        content {
+            excludeGroup("org.gradle.kotlin.kotlin-dsl")
+            excludeGroup("org.gradle.kotlin")
+        }
     }
+
+    google()
+    mavenCentral()
+}
 }
 dependencyResolutionManagement {
     repositories {
@@ -25,8 +33,7 @@ dependencyResolutionManagement {
 }
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "8.11.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
+    id("com.android.application") version "9.3.2" apply false
 }
 
 include(":app")
