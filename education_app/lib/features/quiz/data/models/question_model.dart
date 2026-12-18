@@ -1,4 +1,3 @@
-﻿
 import '../../domain/entities/question.dart';
 import 'detailed_answer_model.dart';
 import '../../../content_blocks/data/models/content_image_model.dart';
@@ -23,16 +22,12 @@ class QuestionModel extends Question {
     List<DetailedAnswerModel> detailedAnswers = const [],
     super.isLiked = false,
     super.blocks = const [],
-  }) : super(
-          questionImages: questionImages,
-          detailedAnswers: detailedAnswers,
-        );
+  }) : super(questionImages: questionImages, detailedAnswers: detailedAnswers);
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
-    final answersJson = json['detailedAnswers'] as List<dynamic>? ??
-        (json['detailedAnswer'] != null
-            ? [json['detailedAnswer']]
-            : []);
+    final answersJson =
+        json['detailedAnswers'] as List<dynamic>? ??
+        (json['detailedAnswer'] != null ? [json['detailedAnswer']] : []);
 
     return QuestionModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -44,7 +39,8 @@ class QuestionModel extends Question {
       option4: json['option4'] as String? ?? '',
       correctOption: (json['correctOption'] as num?)?.toInt() ?? 0,
       questionFullImage: json['questionFullImage'] as String?,
-      questionImages: (json['questionImages'] as List<dynamic>?)
+      questionImages:
+          (json['questionImages'] as List<dynamic>?)
               ?.map(
                 (e) => e is ContentImageModel
                     ? e
@@ -56,8 +52,7 @@ class QuestionModel extends Question {
           [],
       questionDesigner: json['questionDesigner'] as String?,
       questionYear: (json['questionYear'] as num?)?.toInt() ?? 0,
-      difficultyLevelId:
-          (json['difficultyLevelId'] as num?)?.toInt() ?? 0,
+      difficultyLevelId: (json['difficultyLevelId'] as num?)?.toInt() ?? 0,
       difficultyLevelName: json['difficultyLevelName'] as String?,
       detailedAnswers: answersJson
           .map(
@@ -69,7 +64,8 @@ class QuestionModel extends Question {
           )
           .toList(),
       isLiked: json['isLiked'] as bool? ?? false,
-      blocks: (json['blocks'] as List<dynamic>?)
+      blocks:
+          (json['blocks'] as List<dynamic>?)
               ?.map(
                 (e) => e is ContentBlockModel
                     ? e

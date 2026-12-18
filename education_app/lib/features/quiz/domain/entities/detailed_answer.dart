@@ -1,4 +1,4 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 import '../../../content_blocks/domain/entities/content_image.dart';
 import '../../../content_blocks/domain/entities/content_block.dart';
 
@@ -45,7 +45,14 @@ class DetailedAnswer extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, questionId, answerText, fullAnswerImage, answerImages, answerAuthor, answerYear, isLiked, blocks
+    id,
+    questionId,
+    answerText,
+    fullAnswerImage,
+    answerImages,
+    answerAuthor,
+    answerYear,
+    isLiked,
+    blocks,
   ];
 }
-

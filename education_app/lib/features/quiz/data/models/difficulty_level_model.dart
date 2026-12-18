@@ -16,10 +16,6 @@ class DifficultyLevelModel extends DifficultyLevel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'nameEn': nameEn,
-    };
+    return {'id': id, 'name': name, 'nameEn': nameEn};
   }
 }

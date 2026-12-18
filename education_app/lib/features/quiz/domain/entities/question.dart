@@ -1,4 +1,3 @@
-﻿
 import 'package:equatable/equatable.dart';
 import '../../../content_blocks/domain/entities/content_image.dart';
 import '../../../content_blocks/domain/entities/content_block.dart';
@@ -65,22 +64,22 @@ class Question extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        topicId,
-        questionText,
-        option1,
-        option2,
-        option3,
-        option4,
-        correctOption,
-        questionFullImage,
-        questionImages,
-        questionDesigner,
-        questionYear,
-        difficultyLevelId,
-        difficultyLevelName,
-        detailedAnswers,
-        isLiked,
-        blocks,
-      ];
+    id,
+    topicId,
+    questionText,
+    option1,
+    option2,
+    option3,
+    option4,
+    correctOption,
+    questionFullImage,
+    questionImages,
+    questionDesigner,
+    questionYear,
+    difficultyLevelId,
+    difficultyLevelName,
+    detailedAnswers,
+    isLiked,
+    blocks,
+  ];
 }
