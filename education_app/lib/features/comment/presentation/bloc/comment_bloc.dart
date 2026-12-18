@@ -43,8 +43,12 @@ class DeleteCommentEvent extends CommentEvent {
   final int targetId;
   final int targetType;
 
-  DeleteCommentEvent({required this.commentId, required this.targetId, required this.targetType});
-  
+  DeleteCommentEvent({
+    required this.commentId,
+    required this.targetId,
+    required this.targetType,
+  });
+
   @override
   List<Object?> get props => [commentId, targetId, targetType];
 }
@@ -63,7 +67,12 @@ class ToggleLikeEvent extends CommentEvent {
   });
 
   @override
-  List<Object?> get props => [targetId, targetType, parentTargetId, parentTargetType];
+  List<Object?> get props => [
+    targetId,
+    targetType,
+    parentTargetId,
+    parentTargetType,
+  ];
 }
 
 abstract class CommentState extends Equatable {
@@ -111,53 +120,78 @@ class CommentBloc extends Bloc<CommentEvent, CommentState> {
     on<ToggleLikeEvent>(_onToggleLike);
   }
 
-  Future<void> _onLoadComments(LoadCommentsEvent event, Emitter<CommentState> emit) async {
+  Future<void> _onLoadComments(
+    LoadCommentsEvent event,
+    Emitter<CommentState> emit,
+  ) async {
     emit(CommentLoading());
-    final result = await getComments(GetCommentsParams(
-      targetId: event.targetId,
-      targetType: event.targetType,
-    ));
+    final result = await getComments(
+      GetCommentsParams(targetId: event.targetId, targetType: event.targetType),
+    );
     result.fold(
       (failure) => emit(CommentError(failure.message)),
       (comments) => emit(CommentLoaded(comments)),
     );
   }
 
-  Future<void> _onAddComment(AddCommentEvent event, Emitter<CommentState> emit) async {
-    final result = await addComment(AddCommentParams(
-      targetId: event.targetId,
-      targetType: event.targetType,
-      content: event.content,
-      parentCommentId: event.parentCommentId,
-    ));
+  Future<void> _onAddComment(
+    AddCommentEvent event,
+    Emitter<CommentState> emit,
+  ) async {
+    final result = await addComment(
+      AddCommentParams(
+        targetId: event.targetId,
+        targetType: event.targetType,
+        content: event.content,
+        parentCommentId: event.parentCommentId,
+      ),
+    );
 
+    result.fold((failure) => emit(CommentError(failure.message)), (comment) {
+      add(
+        LoadCommentsEvent(
+          targetId: event.targetId,
+          targetType: event.targetType,
+        ),
+      );
+    });
+  }
+
+  Future<void> _onDeleteComment(
+    DeleteCommentEvent event,
+    Emitter<CommentState> emit,
+  ) async {
+    final result = await commentRepository.deleteComment(event.commentId);
     result.fold(
       (failure) => emit(CommentError(failure.message)),
-      (comment) {
-         add(LoadCommentsEvent(targetId: event.targetId, targetType: event.targetType));
-      },
-    );
-  }
-  
-  Future<void> _onDeleteComment(DeleteCommentEvent event, Emitter<CommentState> emit) async {
-     final result = await commentRepository.deleteComment(event.commentId);
-     result.fold(
-      (failure) => emit(CommentError(failure.message)),
-      (_) => add(LoadCommentsEvent(targetId: event.targetId, targetType: event.targetType)),
+      (_) => add(
+        LoadCommentsEvent(
+          targetId: event.targetId,
+          targetType: event.targetType,
+        ),
+      ),
     );
   }
 
-  Future<void> _onToggleLike(ToggleLikeEvent event, Emitter<CommentState> emit) async {
-    final result = await toggleLike(ToggleLikeParams(
-      targetId: event.targetId,
-      targetType: event.targetType,
-    ));
-    
+  Future<void> _onToggleLike(
+    ToggleLikeEvent event,
+    Emitter<CommentState> emit,
+  ) async {
+    final result = await toggleLike(
+      ToggleLikeParams(targetId: event.targetId, targetType: event.targetType),
+    );
+
     result.fold(
-      (failure) => emit(CommentError(failure.message)), // Or ignore/show snackbar
+      (failure) =>
+          emit(CommentError(failure.message)), // Or ignore/show snackbar
       (isLiked) {
-         // Reload comments to update counts/status
-         add(LoadCommentsEvent(targetId: event.parentTargetId, targetType: event.parentTargetType));
+        // Reload comments to update counts/status
+        add(
+          LoadCommentsEvent(
+            targetId: event.parentTargetId,
+            targetType: event.parentTargetType,
+          ),
+        );
       },
     );
   }

@@ -11,7 +11,10 @@ class CommentRepositoryImpl implements CommentRepository {
   CommentRepositoryImpl(this.apiService);
 
   @override
-  Future<Either<Failure, List<Comment>>> getComments(int targetId, int targetType) async {
+  Future<Either<Failure, List<Comment>>> getComments(
+    int targetId,
+    int targetType,
+  ) async {
     try {
       final jsonList = await apiService.getComments(targetId, targetType);
       final comments = jsonList.map((e) => CommentModel.fromJson(e)).toList();

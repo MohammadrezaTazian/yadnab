@@ -49,12 +49,14 @@ class _CommentListState extends State<_CommentList> {
   void _submitComment() {
     if (_controller.text.trim().isEmpty) return;
 
-    context.read<CommentBloc>().add(AddCommentEvent(
-      targetId: widget.targetId,
-      targetType: widget.targetType,
-      content: _controller.text.trim(),
-      parentCommentId: _replyToCommentId,
-    ));
+    context.read<CommentBloc>().add(
+      AddCommentEvent(
+        targetId: widget.targetId,
+        targetType: widget.targetType,
+        content: _controller.text.trim(),
+        parentCommentId: _replyToCommentId,
+      ),
+    );
 
     _controller.clear();
     setState(() {
@@ -70,10 +72,7 @@ class _CommentListState extends State<_CommentList> {
         const Divider(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Text(
-            'نظرات',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          child: Text('نظرات', style: Theme.of(context).textTheme.titleLarge),
         ),
         BlocBuilder<CommentBloc, CommentState>(
           builder: (context, state) {
@@ -85,7 +84,9 @@ class _CommentListState extends State<_CommentList> {
               if (state.comments.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.all(16.0),
-                  child: Center(child: Text('هنوز نظری ثبت نشده است. اولین نفر باشید!')),
+                  child: Center(
+                    child: Text('هنوز نظری ثبت نشده است. اولین نفر باشید!'),
+                  ),
                 );
               }
               return ListView.builder(
@@ -101,12 +102,14 @@ class _CommentListState extends State<_CommentList> {
                       });
                     },
                     onLike: (commentId) {
-                      context.read<CommentBloc>().add(ToggleLikeEvent(
-                        targetId: commentId,
-                        targetType: 4, // 4 for Comment
-                        parentTargetId: widget.targetId,
-                        parentTargetType: widget.targetType,
-                      ));
+                      context.read<CommentBloc>().add(
+                        ToggleLikeEvent(
+                          targetId: commentId,
+                          targetType: 4, // 4 for Comment
+                          parentTargetId: widget.targetId,
+                          parentTargetType: widget.targetType,
+                        ),
+                      );
                     },
                   );
                 },
@@ -140,7 +143,9 @@ class _CommentListState extends State<_CommentList> {
               padding: const EdgeInsets.only(bottom: 8.0),
               child: Row(
                 children: [
-                  const Text('در پاسخ به نظر...'), // Could show user name if we had it easily
+                  const Text(
+                    'در پاسخ به نظر...',
+                  ), // Could show user name if we had it easily
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close, size: 16),
@@ -161,7 +166,10 @@ class _CommentListState extends State<_CommentList> {
                   decoration: const InputDecoration(
                     hintText: 'نظر خود را بنویسید...',
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   minLines: 1,
                   maxLines: 3,
@@ -251,11 +259,13 @@ class _CommentItem extends StatelessWidget {
               ),
               child: Column(
                 children: comment.replies
-                    .map((reply) => _CommentItem(
-                          comment: reply,
-                          onReply: onReply,
-                          onLike: onLike,
-                        ))
+                    .map(
+                      (reply) => _CommentItem(
+                        comment: reply,
+                        onReply: onReply,
+                        onLike: onLike,
+                      ),
+                    )
                     .toList(),
               ),
             ),
