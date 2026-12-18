@@ -470,7 +470,26 @@ class _QuestionDetailPageState extends State<QuestionDetailPage> {
                           else
                             const SizedBox.shrink(),
                           if (_currentQuestion.questionYear != 0)
-                            Text(': ', style: textTheme.bodySmall),
+                            Chip(
+                              avatar: Icon(
+                                Icons.calendar_today_rounded,
+                                size: 16,
+                                color: colorScheme.primary,
+                              ),
+                              label: Text(
+                                '${AppLocalizations.of(context)!.questionYear}: ${_currentQuestion.questionYear}',
+                              ),
+                              backgroundColor: colorScheme.primary.withValues(
+                                alpha: 0.1,
+                              ),
+                              labelStyle: textTheme.labelMedium?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 12),
