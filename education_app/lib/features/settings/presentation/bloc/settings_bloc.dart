@@ -13,10 +13,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
   bool _isAuthenticated = false;
 
-  SettingsBloc({
-    required this.prefsService,
-    required this.apiService,
-  }) : super(const SettingsState()) {
+  SettingsBloc({required this.prefsService, required this.apiService})
+    : super(const SettingsState()) {
     on<LoadGuestSettingsEvent>(_onLoadGuestSettings);
     on<LoadUserSettingsEvent>(_onLoadUserSettings);
     on<ChangeThemeEvent>(_onChangeTheme);
@@ -30,15 +28,13 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   ) async {
     _isAuthenticated = false;
 
-    final isDark =
-        prefsService.getBool(StorageConstants.guestTheme) ?? false;
+    final isDark = prefsService.getBool(StorageConstants.guestTheme) ?? false;
 
     final language =
         prefsService.getString(StorageConstants.guestLanguage) ?? 'fa';
 
     final fontSize =
-        prefsService.getInt(StorageConstants.guestFontSize)?.toDouble() ??
-            14.0;
+        prefsService.getInt(StorageConstants.guestFontSize)?.toDouble() ?? 14.0;
 
     emit(
       state.copyWith(
@@ -80,30 +76,17 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     Emitter<SettingsState> emit,
   ) async {
     if (!_isAuthenticated) {
-      await prefsService.setBool(
-        StorageConstants.guestTheme,
-        event.isDark,
-      );
+      await prefsService.setBool(StorageConstants.guestTheme, event.isDark);
 
-      emit(
-        state.copyWith(
-          isDarkMode: event.isDark,
-        ),
-      );
+      emit(state.copyWith(isDarkMode: event.isDark));
 
       return;
     }
 
     try {
-      await apiService.updateTheme(
-        event.isDark ? 'Dark' : 'Light',
-      );
+      await apiService.updateTheme(event.isDark ? 'Dark' : 'Light');
 
-      emit(
-        state.copyWith(
-          isDarkMode: event.isDark,
-        ),
-      );
+      emit(state.copyWith(isDarkMode: event.isDark));
     } catch (e, stackTrace) {
       debugPrint('❌ ChangeTheme API Error: $e');
 
@@ -128,11 +111,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         event.languageCode,
       );
 
-      emit(
-        state.copyWith(
-          languageCode: event.languageCode,
-        ),
-      );
+      emit(state.copyWith(languageCode: event.languageCode));
 
       return;
     }
@@ -140,11 +119,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     try {
       await apiService.updateLanguage(event.languageCode);
 
-      emit(
-        state.copyWith(
-          languageCode: event.languageCode,
-        ),
-      );
+      emit(state.copyWith(languageCode: event.languageCode));
     } catch (e, stackTrace) {
       debugPrint('❌ ChangeLanguage API Error: $e');
       debugPrint('❌ StackTrace: $stackTrace');
@@ -161,11 +136,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         event.fontSize.toInt(),
       );
 
-      emit(
-        state.copyWith(
-          fontSize: event.fontSize,
-        ),
-      );
+      emit(state.copyWith(fontSize: event.fontSize));
 
       return;
     }
@@ -173,11 +144,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     try {
       await apiService.updateFontSize(event.fontSize);
 
-      emit(
-        state.copyWith(
-          fontSize: event.fontSize,
-        ),
-      );
+      emit(state.copyWith(fontSize: event.fontSize));
     } catch (e, stackTrace) {
       debugPrint('❌ ChangeFontSize API Error: $e');
       debugPrint('❌ StackTrace: $stackTrace');

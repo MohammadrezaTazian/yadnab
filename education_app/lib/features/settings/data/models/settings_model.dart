@@ -18,18 +18,10 @@ class SettingsModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'theme': theme,
-      'language': language,
-      'fontSize': fontSize,
-    };
+    return {'theme': theme, 'language': language, 'fontSize': fontSize};
   }
 
-  SettingsModel copyWith({
-    String? theme,
-    String? language,
-    double? fontSize,
-  }) {
+  SettingsModel copyWith({String? theme, String? language, double? fontSize}) {
     return SettingsModel(
       theme: theme ?? this.theme,
       language: language ?? this.language,
