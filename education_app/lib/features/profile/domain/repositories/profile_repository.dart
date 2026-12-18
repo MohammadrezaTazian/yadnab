@@ -11,4 +11,3 @@ abstract class ProfileRepository {
   });
   Future<List<EducationalLevel>> getEducationalLevels();
 }
-

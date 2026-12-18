@@ -41,4 +41,3 @@ class GetEducationalLevelsUseCase {
     return repository.getEducationalLevels();
   }
 }
-

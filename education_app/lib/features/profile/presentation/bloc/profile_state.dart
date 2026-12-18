@@ -17,10 +17,7 @@ class ProfileLoaded extends ProfileState {
   final User user;
   final List<EducationalLevel> educationalLevels;
 
-  const ProfileLoaded({
-    required this.user,
-    required this.educationalLevels,
-  });
+  const ProfileLoaded({required this.user, required this.educationalLevels});
 
   @override
   List<Object?> get props => [user, educationalLevels];
@@ -30,10 +27,7 @@ class ProfileUpdating extends ProfileState {
   final User user;
   final List<EducationalLevel> educationalLevels;
 
-  const ProfileUpdating({
-    required this.user,
-    required this.educationalLevels,
-  });
+  const ProfileUpdating({required this.user, required this.educationalLevels});
 
   @override
   List<Object?> get props => [user, educationalLevels];
@@ -52,12 +46,8 @@ class ProfileUpdated extends ProfileState {
   final User user;
   final List<EducationalLevel> educationalLevels;
 
-  const ProfileUpdated({
-    required this.user,
-    required this.educationalLevels,
-  });
+  const ProfileUpdated({required this.user, required this.educationalLevels});
 
   @override
   List<Object?> get props => [user, educationalLevels];
 }
-

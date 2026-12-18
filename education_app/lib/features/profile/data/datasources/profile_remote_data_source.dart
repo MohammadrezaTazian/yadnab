@@ -12,12 +12,10 @@ class ProfileRemoteDataSource {
 
   Future<UserModel> getProfile() async {
     final token = storageService.getString(StorageConstants.accessToken);
-    
+
     final response = await dio.get(
       '/user/profile',
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-      ),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
 
     return UserModel.fromJson(response.data);
@@ -30,7 +28,7 @@ class ProfileRemoteDataSource {
     int? educationalLevelId,
   }) async {
     final token = storageService.getString(StorageConstants.accessToken);
-    
+
     final response = await dio.put(
       '/user/profile',
       data: {
@@ -39,9 +37,7 @@ class ProfileRemoteDataSource {
         'email': ?email,
         'educationalLevelId': ?educationalLevelId,
       },
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-      ),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
 
     return UserModel.fromJson(response.data);
@@ -49,12 +45,10 @@ class ProfileRemoteDataSource {
 
   Future<List<EducationalLevelModel>> getEducationalLevels() async {
     final token = storageService.getString(StorageConstants.accessToken);
-    
+
     final response = await dio.get(
       '/user/educationallevels',
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-      ),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
 
     return (response.data as List)
@@ -62,4 +56,3 @@ class ProfileRemoteDataSource {
         .toList();
   }
 }
-

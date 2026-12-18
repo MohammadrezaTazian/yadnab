@@ -36,4 +36,3 @@ class UpdateProfilePictureEvent extends ProfileEvent {
   @override
   List<Object> get props => [base64Image];
 }
-

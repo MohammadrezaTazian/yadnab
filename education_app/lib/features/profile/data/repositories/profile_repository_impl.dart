@@ -33,4 +33,3 @@ class ProfileRepositoryImpl implements ProfileRepository {
     return await remoteDataSource.getEducationalLevels();
   }
 }
-

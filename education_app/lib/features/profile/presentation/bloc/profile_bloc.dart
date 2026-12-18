@@ -29,10 +29,10 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   ) async {
     try {
       emit(ProfileLoading());
-      
+
       final user = await getProfileUseCase();
       final educationalLevels = await getEducationalLevelsUseCase();
-      
+
       emit(ProfileLoaded(user: user, educationalLevels: educationalLevels));
     } catch (e) {
       emit(ProfileError(e.toString()));
@@ -45,10 +45,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   ) async {
     try {
       final educationalLevels = await getEducationalLevelsUseCase();
-      
+
       if (state is ProfileLoaded) {
         final currentState = state as ProfileLoaded;
-        emit(ProfileLoaded(user: currentState.user, educationalLevels: educationalLevels));
+        emit(
+          ProfileLoaded(
+            user: currentState.user,
+            educationalLevels: educationalLevels,
+          ),
+        );
       }
     } catch (e) {
       emit(ProfileError(e.toString()));
@@ -62,16 +67,26 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       if (state is ProfileLoaded) {
         final currentState = state as ProfileLoaded;
-        emit(ProfileUpdating(user: currentState.user, educationalLevels: currentState.educationalLevels));
-        
+        emit(
+          ProfileUpdating(
+            user: currentState.user,
+            educationalLevels: currentState.educationalLevels,
+          ),
+        );
+
         final updatedUser = await updateProfileUseCase(
           firstName: event.firstName,
           lastName: event.lastName,
           email: event.email,
           educationalLevelId: event.educationalLevelId,
         );
-        
-        emit(ProfileLoaded(user: updatedUser, educationalLevels: currentState.educationalLevels));
+
+        emit(
+          ProfileLoaded(
+            user: updatedUser,
+            educationalLevels: currentState.educationalLevels,
+          ),
+        );
       }
     } catch (e) {
       emit(ProfileError(e.toString()));
@@ -85,10 +100,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       if (state is ProfileLoaded) {
         final currentState = state as ProfileLoaded;
-        emit(ProfileUpdating(user: currentState.user, educationalLevels: currentState.educationalLevels));
-        
-        final response = await apiService.updateProfilePicture(event.base64Image);
-        
+        emit(
+          ProfileUpdating(
+            user: currentState.user,
+            educationalLevels: currentState.educationalLevels,
+          ),
+        );
+
+        final response = await apiService.updateProfilePicture(
+          event.base64Image,
+        );
+
         // Create updated user with new profile picture
         final updatedUser = User(
           id: currentState.user.id,
@@ -100,12 +122,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           educationalLevelName: currentState.user.educationalLevelName,
           profilePicture: response['profilePicture'],
         );
-        
-        emit(ProfileLoaded(user: updatedUser, educationalLevels: currentState.educationalLevels));
+
+        emit(
+          ProfileLoaded(
+            user: updatedUser,
+            educationalLevels: currentState.educationalLevels,
+          ),
+        );
       }
     } catch (e) {
       emit(ProfileError(e.toString()));
     }
   }
 }
-
