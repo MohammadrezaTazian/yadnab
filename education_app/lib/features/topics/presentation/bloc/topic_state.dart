@@ -17,6 +17,7 @@ class TopicLoaded extends TopicState {
   final List<Topic> filteredTopics;
   final String searchQuery;
   final bool isSearching;
+
   /// مجموعه‌ای از id‌های topic‌هایی که باید هنگام جستجو باز باشند
   final Set<int> expandedTopicIds;
 
@@ -46,12 +47,12 @@ class TopicLoaded extends TopicState {
 
   @override
   List<Object?> get props => [
-        topics,
-        filteredTopics,
-        searchQuery,
-        isSearching,
-        expandedTopicIds,
-      ];
+    topics,
+    filteredTopics,
+    searchQuery,
+    isSearching,
+    expandedTopicIds,
+  ];
 }
 
 class TopicError extends TopicState {

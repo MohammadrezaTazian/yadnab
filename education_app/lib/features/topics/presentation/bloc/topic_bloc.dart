@@ -14,10 +14,7 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
     on<ToggleSearchVisibility>(_onToggleSearchVisibility);
   }
 
-  Future<void> _onLoadTopics(
-    LoadTopics event,
-    Emitter<TopicState> emit,
-  ) async {
+  Future<void> _onLoadTopics(LoadTopics event, Emitter<TopicState> emit) async {
     emit(TopicLoading());
     try {
       final topics = await getTopics(event.packageId);
@@ -27,10 +24,7 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
     }
   }
 
-  void _onSearchTopics(
-    SearchTopics event,
-    Emitter<TopicState> emit,
-  ) {
+  void _onSearchTopics(SearchTopics event, Emitter<TopicState> emit) {
     if (state is TopicLoaded) {
       final currentState = state as TopicLoaded;
       final query = event.query.trim().toLowerCase();
@@ -39,25 +33,26 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
       final expanded = query.isNotEmpty
           ? _getParentIdsToExpand(filtered)
           : <int>{};
-      emit(currentState.copyWith(
-        filteredTopics: filtered,
-        searchQuery: query,
-        expandedTopicIds: expanded,
-      ));
+      emit(
+        currentState.copyWith(
+          filteredTopics: filtered,
+          searchQuery: query,
+          expandedTopicIds: expanded,
+        ),
+      );
     }
   }
 
-  void _onClearSearch(
-    ClearSearch event,
-    Emitter<TopicState> emit,
-  ) {
+  void _onClearSearch(ClearSearch event, Emitter<TopicState> emit) {
     if (state is TopicLoaded) {
       final currentState = state as TopicLoaded;
-      emit(currentState.copyWith(
-        filteredTopics: currentState.topics,
-        searchQuery: '',
-        expandedTopicIds: {},
-      ));
+      emit(
+        currentState.copyWith(
+          filteredTopics: currentState.topics,
+          searchQuery: '',
+          expandedTopicIds: {},
+        ),
+      );
     }
   }
 
@@ -68,12 +63,18 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
     if (state is TopicLoaded) {
       final currentState = state as TopicLoaded;
       final nextIsSearching = !currentState.isSearching;
-      emit(currentState.copyWith(
-        isSearching: nextIsSearching,
-        filteredTopics: nextIsSearching ? currentState.filteredTopics : currentState.topics,
-        searchQuery: nextIsSearching ? currentState.searchQuery : '',
-        expandedTopicIds: nextIsSearching ? currentState.expandedTopicIds : {},
-      ));
+      emit(
+        currentState.copyWith(
+          isSearching: nextIsSearching,
+          filteredTopics: nextIsSearching
+              ? currentState.filteredTopics
+              : currentState.topics,
+          searchQuery: nextIsSearching ? currentState.searchQuery : '',
+          expandedTopicIds: nextIsSearching
+              ? currentState.expandedTopicIds
+              : {},
+        ),
+      );
     }
   }
 
@@ -104,13 +105,15 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
         } else {
           final filteredChildren = _filterTopics(topic.children, query);
           if (filteredChildren.isNotEmpty) {
-            result.add(Topic(
-              id: topic.id,
-              parentId: topic.parentId,
-              title: topic.title,
-              imageUrl: topic.imageUrl,
-              children: filteredChildren,
-            ));
+            result.add(
+              Topic(
+                id: topic.id,
+                parentId: topic.parentId,
+                title: topic.title,
+                imageUrl: topic.imageUrl,
+                children: filteredChildren,
+              ),
+            );
           }
         }
       } else {
@@ -122,5 +125,3 @@ class TopicBloc extends Bloc<TopicEvent, TopicState> {
     return result;
   }
 }
-
-

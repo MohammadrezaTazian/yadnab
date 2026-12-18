@@ -15,7 +15,8 @@ class TopicModel extends Topic {
       parentId: json['parentId'] as int?,
       title: json['title'] as String? ?? '',
       imageUrl: json['imageUrl'] as String?,
-      children: (json['children'] as List<dynamic>?)
+      children:
+          (json['children'] as List<dynamic>?)
               ?.map((e) => TopicModel.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
