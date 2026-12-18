@@ -37,14 +37,14 @@ namespace DigitalStore.Api.Controllers
         public async Task<IActionResult> GetComments(byte targetType, int targetId)
         {
             int? userId = null;
-            try 
+            try
             {
-               // Helper might return 0 if not found, but we want null if not logged in (though GetUserId returns 0).
-               // Let's modify logic: check claim directly or use helper if fine.
-               var uid = GetUserId();
-               if (uid != 0) userId = uid;
+                // Helper might return 0 if not found, but we want null if not logged in (though GetUserId returns 0).
+                // Let's modify logic: check claim directly or use helper if fine.
+                var uid = GetUserId();
+                if (uid != 0) userId = uid;
             }
-            catch {}
+            catch { }
 
             var comments = await _service.GetCommentsByTargetIdAsync(targetId, targetType, userId);
             return Ok(comments);

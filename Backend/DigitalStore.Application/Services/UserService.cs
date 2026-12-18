@@ -52,13 +52,13 @@ namespace DigitalStore.Application.Services
             // Update user properties
             if (updateDto.FirstName != null)
                 user.FirstName = updateDto.FirstName;
-            
+
             if (updateDto.LastName != null)
                 user.LastName = updateDto.LastName;
-            
+
             if (updateDto.Email != null)
                 user.Email = updateDto.Email;
-            
+
             if (updateDto.EducationalLevelId != null)
                 user.EducationalLevelId = updateDto.EducationalLevelId;
 
@@ -96,7 +96,7 @@ namespace DigitalStore.Application.Services
         public async Task<UserDto> UpdateProfilePictureAsync(int userId, string base64Image)
         {
             var updatedUser = await _authRepository.UpdateProfilePictureAsync(userId, base64Image);
-            
+
             if (updatedUser == null)
             {
                 throw new System.Exception("Failed to update profile picture");

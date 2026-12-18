@@ -28,7 +28,7 @@ namespace DigitalStore.Infrastructure.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            
+
             // JSON conversion for Topic.Children removed as it is now normalized
             // Note: Topics data will be seeded via SQL scripts
             // See: Backend/DigitalStore.Database/MasterDatabaseSetup.sql

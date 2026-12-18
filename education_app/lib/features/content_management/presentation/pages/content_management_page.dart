@@ -11,13 +11,13 @@ import 'package:education_app/features/content_management/presentation/bloc/cont
 class ContentManagementPage extends StatelessWidget {
   const ContentManagementPage({super.key});
 
-void _goBack(BuildContext context) {
-  if (context.canPop()) {
-    context.pop();
-  } else {
-    context.go('/home');
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {

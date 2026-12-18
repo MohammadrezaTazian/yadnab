@@ -51,22 +51,22 @@ namespace DigitalStore.Application.Services
 
         public async Task<string> GetLanguageAsync(int userId)
         {
-             var setting = await _settingsRepository.GetSettingByKeyAsync(userId, "Language");
+            var setting = await _settingsRepository.GetSettingByKeyAsync(userId, "Language");
             return setting?.Value ?? "fa";
         }
 
         public async Task SetLanguageAsync(int userId, string language)
         {
-             var setting = await _settingsRepository.GetSettingByKeyAsync(userId, "Language");
-             if (setting == null)
-             {
-                 setting = new Setting { Key = "Language", Value = language };
-             }
-             else
-             {
-                 setting.Value = language;
-             }
-             await _settingsRepository.UpdateSettingAsync(userId, setting);
+            var setting = await _settingsRepository.GetSettingByKeyAsync(userId, "Language");
+            if (setting == null)
+            {
+                setting = new Setting { Key = "Language", Value = language };
+            }
+            else
+            {
+                setting.Value = language;
+            }
+            await _settingsRepository.UpdateSettingAsync(userId, setting);
         }
 
         public async Task<double> GetFontSizeAsync(int userId)

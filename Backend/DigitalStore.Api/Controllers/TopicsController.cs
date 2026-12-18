@@ -21,7 +21,7 @@ namespace DigitalStore.Api.Controllers
         public async Task<IActionResult> GetTopicsByPackage(int packageId)
         {
             var topics = await _topicService.GetTopicsByPackageAsync(packageId);
-            
+
             if (topics == null)
             {
                 return NotFound(new { message = $"No topics found for package ID: {packageId}" });

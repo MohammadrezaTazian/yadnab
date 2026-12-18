@@ -25,7 +25,7 @@ namespace DigitalStore.Api.Controllers
                 var allPackages = await _packageService.GetAllPackagesAsync();
                 return Ok(allPackages);
             }
-            
+
             var packages = await _packageService.GetPackagesAsync(category);
             return Ok(packages);
         }

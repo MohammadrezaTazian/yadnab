@@ -19,7 +19,7 @@ namespace DigitalStore.Domain.Entities
         public string? QuestionDesigner { get; set; }
         public int QuestionYear { get; set; }
         public int DifficultyLevelId { get; set; }
-        
+
         public Topic Topic { get; set; } = null!;
         public DifficultyLevel DifficultyLevel { get; set; } = null!;
         public List<DetailedAnswer> DetailedAnswers { get; set; } = new();

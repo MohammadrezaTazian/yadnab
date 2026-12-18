@@ -47,7 +47,7 @@ namespace DigitalStore.Application.Services
         public async Task<IEnumerable<CommentDto>> GetCommentsByTargetIdAsync(int targetId, byte targetType, int? currentUserId = null)
         {
             var allComments = await _repository.GetByTargetIdAsync(targetId, targetType, currentUserId);
-            
+
             // Transform flat list to tree
             var commentDtos = allComments.Select(c => new CommentDto
             {

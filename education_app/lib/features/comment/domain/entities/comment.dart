@@ -25,14 +25,14 @@ class Comment extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        userId,
-        userDisplayName,
-        userAvatar,
-        content,
-        likeCount,
-        createdAt,
-        replies,
-        isLikedByCurrentUser,
-      ];
+    id,
+    userId,
+    userDisplayName,
+    userAvatar,
+    content,
+    likeCount,
+    createdAt,
+    replies,
+    isLikedByCurrentUser,
+  ];
 }

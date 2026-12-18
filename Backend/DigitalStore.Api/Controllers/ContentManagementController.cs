@@ -227,13 +227,13 @@ namespace DigitalStore.Api.Controllers
                 return BadRequest(new { message = "Invalid JSON in Data field." });
             }
         }
-                [HttpPut("{contentType}/{id:int}/review")]
+        [HttpPut("{contentType}/{id:int}/review")]
         [Authorize(Roles = "ContentManager")]
         public async Task<IActionResult> UpdateContentReviewStatus(
-            string contentType,
-            int id,
-            [FromBody] ReviewContentRequestDto request
-        )
+    string contentType,
+    int id,
+    [FromBody] ReviewContentRequestDto request
+)
         {
             try
             {

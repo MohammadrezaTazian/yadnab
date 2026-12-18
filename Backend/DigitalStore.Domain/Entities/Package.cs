@@ -8,7 +8,7 @@ namespace DigitalStore.Domain.Entities
         public string? Description { get; set; }
         public string? Category { get; set; } // e.g., "Grade 6", "Math"
         public string? ImageUrl { get; set; }
-        
+
         [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
     }

@@ -25,8 +25,8 @@ class CommentModel extends Comment {
       isLikedByCurrentUser: json['isLikedByCurrentUser'] ?? false,
       replies: json['replies'] != null
           ? (json['replies'] as List)
-              .map((e) => CommentModel.fromJson(e))
-              .toList()
+                .map((e) => CommentModel.fromJson(e))
+                .toList()
           : [],
     );
   }

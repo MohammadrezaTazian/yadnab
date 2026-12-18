@@ -29,7 +29,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 {
                     command.CommandText = "sp_GetTopicsByPackage";
                     command.CommandType = CommandType.StoredProcedure;
-                    
+
                     var param = command.CreateParameter();
                     param.ParameterName = "@PackageId";
                     param.DbType = DbType.Int32;
