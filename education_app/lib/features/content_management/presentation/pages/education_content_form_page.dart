@@ -1,5 +1,6 @@
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:education_app/shared/utils/axiom_text_search_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -102,15 +103,16 @@ class _EducationContentFormPageState extends State<EducationContentFormPage> {
             return wrapLatexForDisplay(content);
           }
 
-          return content;
+          return AxiomTextSearchUtils.extractPlainText(content);
         })
+        .where((text) => text.isNotEmpty)
         .toList();
 
     if (textParts.isEmpty) {
       return null;
     }
 
-    return textParts.join('\n');
+    return textParts.join(' ');
   }
 
   bool _hasInvalidBlock(ContentManagementState state) {

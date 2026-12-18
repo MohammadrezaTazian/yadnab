@@ -32,6 +32,16 @@ class AxiomTextSearchUtils {
     }
   }
 
+  /// Returns normalized plain text from AxiomText or legacy content.
+  ///
+  /// Converts line breaks and repeated whitespace into a single space.
+  /// LaTeX expressions are preserved.
+  static String extractPlainText(String raw) {
+    final extracted = extractSearchableText(raw);
+
+    return extracted.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   static String _extractNodeText(Map<String, Object?> node) {
     final type = node['type'];
 

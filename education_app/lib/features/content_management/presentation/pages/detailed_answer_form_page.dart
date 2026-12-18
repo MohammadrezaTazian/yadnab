@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:education_app/shared/utils/axiom_text_search_utils.dart';
 
 import 'package:education_app/features/content_management/data/models/create_detailed_answer_model.dart';
 import 'package:education_app/features/content_management/data/models/entity_search_result_model.dart';
@@ -118,15 +119,16 @@ class _DetailedAnswerFormPageState extends State<DetailedAnswerFormPage> {
             return wrapLatexForDisplay(content);
           }
 
-          return content;
+          return AxiomTextSearchUtils.extractPlainText(content);
         })
+        .where((text) => text.isNotEmpty)
         .toList();
 
     if (textParts.isEmpty) {
       return null;
     }
 
-    return textParts.join('\n');
+    return textParts.join(' ');
   }
 
   bool _hasInvalidBlock(ContentManagementState state) {

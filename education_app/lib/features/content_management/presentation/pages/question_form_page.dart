@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:axiomtext/axiomtext.dart';
 import 'package:education_app/core/routes/app_routes.dart';
 import 'package:education_app/shared/utils/latex_delimiter_helper.dart';
+import 'package:education_app/shared/utils/axiom_text_search_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -225,15 +226,16 @@ class _QuestionFormPageState extends State<QuestionFormPage> {
             return wrapLatexForDisplay(content);
           }
 
-          return content;
+          return AxiomTextSearchUtils.extractPlainText(content);
         })
+        .where((text) => text.isNotEmpty)
         .toList();
 
     if (textParts.isEmpty) {
       return 'سؤال تصویری';
     }
 
-    return textParts.join('\n');
+    return textParts.join(' ');
   }
 
   Future<void> _submit(ContentManagementState state) async {
