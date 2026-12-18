@@ -28,7 +28,8 @@ class UserModel extends User {
       educationalLevelId: json['educationalLevelId'],
       educationalLevelName: json['educationalLevelName'],
       profilePicture: json['profilePicture'],
-      roles: (json['roles'] as List<dynamic>?)
+      roles:
+          (json['roles'] as List<dynamic>?)
               ?.map((role) => role.toString())
               .toList() ??
           const [],
@@ -53,4 +54,3 @@ class UserModel extends User {
     };
   }
 }
-

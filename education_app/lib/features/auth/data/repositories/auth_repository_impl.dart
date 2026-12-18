@@ -74,18 +74,14 @@ class AuthRepositoryImpl implements AuthRepository {
       if (parts.length != 3) return true;
 
       final normalized = base64Url.normalize(parts[1]);
-      final payload = json.decode(
-        utf8.decode(base64Url.decode(normalized)),
-      );
+      final payload = json.decode(utf8.decode(base64Url.decode(normalized)));
 
       if (payload is! Map<String, dynamic>) return true;
 
       final exp = payload['exp'];
       if (exp is! num) return true;
 
-      final expiry = DateTime.fromMillisecondsSinceEpoch(
-        exp.toInt() * 1000,
-      );
+      final expiry = DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000);
 
       return !expiry.isAfter(DateTime.now());
     } catch (_) {
@@ -96,10 +92,12 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<User?> checkAuthStatus() async {
     var accessToken = prefsService.getString(StorageConstants.accessToken);
-    final storedRefreshToken =
-        prefsService.getString(StorageConstants.refreshToken);
+    final storedRefreshToken = prefsService.getString(
+      StorageConstants.refreshToken,
+    );
 
-    if (accessToken == null || accessToken.isEmpty ||
+    if (accessToken == null ||
+        accessToken.isEmpty ||
         _isAccessTokenExpired(accessToken)) {
       if (storedRefreshToken == null || storedRefreshToken.isEmpty) {
         await logout();
@@ -107,8 +105,9 @@ class AuthRepositoryImpl implements AuthRepository {
       }
 
       try {
-        final refreshedUser =
-            await remoteDataSource.refreshToken(storedRefreshToken);
+        final refreshedUser = await remoteDataSource.refreshToken(
+          storedRefreshToken,
+        );
 
         if (refreshedUser.accessToken.isEmpty ||
             refreshedUser.refreshToken.isEmpty) {
@@ -119,10 +118,7 @@ class AuthRepositoryImpl implements AuthRepository {
           refreshedUser.accessToken,
           refreshedUser.refreshToken,
         );
-        await prefsService.setInt(
-          StorageConstants.userId,
-          refreshedUser.id,
-        );
+        await prefsService.setInt(StorageConstants.userId, refreshedUser.id);
         await prefsService.setString(
           StorageConstants.phoneNumber,
           refreshedUser.phoneNumber,
@@ -159,25 +155,16 @@ class AuthRepositoryImpl implements AuthRepository {
           : <String>[];
 
       final sessionPhone = session['phoneNumber']?.toString();
-      final storedPhone =
-          prefsService.getString(StorageConstants.phoneNumber);
+      final storedPhone = prefsService.getString(StorageConstants.phoneNumber);
 
-      final phoneNumber =
-          (sessionPhone != null && sessionPhone.isNotEmpty)
-              ? sessionPhone
-              : (storedPhone ?? '');
+      final phoneNumber = (sessionPhone != null && sessionPhone.isNotEmpty)
+          ? sessionPhone
+          : (storedPhone ?? '');
 
       await prefsService.setInt(StorageConstants.userId, userId);
-      await prefsService.setString(
-        StorageConstants.phoneNumber,
-        phoneNumber,
-      );
+      await prefsService.setString(StorageConstants.phoneNumber, phoneNumber);
 
-      return User(
-        id: userId,
-        phoneNumber: phoneNumber,
-        roles: roles,
-      );
+      return User(id: userId, phoneNumber: phoneNumber, roles: roles);
     } catch (_) {
       // خطای موقت Session نباید اطلاعات ورود را پاک کند.
       return null;

@@ -19,10 +19,7 @@ class AuthRemoteDataSource {
   Future<UserModel> verifyOtp(String phoneNumber, String otp) async {
     final response = await dioClient.post(
       ApiConstants.login,
-      data: {
-        'phoneNumber': phoneNumber,
-        'otp': otp,
-      },
+      data: {'phoneNumber': phoneNumber, 'otp': otp},
     );
     return UserModel.fromJson(response.data);
   }
@@ -40,4 +37,3 @@ class AuthRemoteDataSource {
     return Map<String, dynamic>.from(response.data as Map);
   }
 }
-

@@ -202,24 +202,23 @@ class _LoginPageState extends State<LoginPage>
                               ),
                             ),
                           ),
-                        if (otpVisible)
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton.icon(
-                              onPressed: () {
-                                _otpController.clear();
+                          if (otpVisible)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton.icon(
+                                onPressed: () {
+                                  _otpController.clear();
 
-                                context.read<AuthBloc>().add(
-                                  EditPhoneNumberEvent(),
-                                );
-                              },
-                              icon: const Icon(Icons.edit_outlined),
-                              label: Text(
-                                AppLocalizations.of(context)!
-                                    .editPhoneNumber,
+                                  context.read<AuthBloc>().add(
+                                    EditPhoneNumberEvent(),
+                                  );
+                                },
+                                icon: const Icon(Icons.edit_outlined),
+                                label: Text(
+                                  AppLocalizations.of(context)!.editPhoneNumber,
+                                ),
                               ),
                             ),
-                          ),
                           const SizedBox(height: 20),
 
                           if (otpVisible)
@@ -287,8 +286,7 @@ class _LoginPageState extends State<LoginPage>
                                       fontWeight: FontWeight.bold,
                                     ),
                                   )
-                                else if (otpState.status ==
-                                        OtpStatus.expired ||
+                                else if (otpState.status == OtpStatus.expired ||
                                     otpState.status == OtpStatus.error)
                                   TextButton(
                                     onPressed: () {

@@ -10,10 +10,7 @@ class ApiService {
   final Dio dio;
   final SharedPreferences sharedPreferences;
 
-  ApiService({
-    required this.dio,
-    required this.sharedPreferences,
-  });
+  ApiService({required this.dio, required this.sharedPreferences});
 
   Options _getOptions() {
     final token = sharedPreferences.getString('access_token');
@@ -93,9 +90,11 @@ class ApiService {
 
   // Profile Picture API
   Future<Map<String, dynamic>> updateProfilePicture(String base64Image) async {
-    developer.log('Uploading profile picture to: ${ApiConstants.baseUrl}/User/profile-picture');
+    developer.log(
+      'Uploading profile picture to: ${ApiConstants.baseUrl}/User/profile-picture',
+    );
     developer.log('Base64 image length: ${base64Image.length}');
-    
+
     final response = await dio.post(
       '${ApiConstants.baseUrl}/User/profile-picture',
       data: {'base64Image': base64Image},
@@ -108,7 +107,9 @@ class ApiService {
     if (response.statusCode == 200) {
       return response.data;
     } else {
-      throw Exception('Failed to update profile picture: ${response.statusCode} - ${response.data}');
+      throw Exception(
+        'Failed to update profile picture: ${response.statusCode} - ${response.data}',
+      );
     }
   }
 
@@ -199,10 +200,7 @@ class ApiService {
   Future<bool> toggleLike(int targetId, int targetType) async {
     final response = await dio.post(
       '${ApiConstants.baseUrl}/Likes/toggle',
-      data: {
-        'targetId': targetId,
-        'targetType': targetType,
-      },
+      data: {'targetId': targetId, 'targetType': targetType},
       options: _getOptions(),
     );
 
