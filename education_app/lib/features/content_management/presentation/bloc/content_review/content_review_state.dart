@@ -1,11 +1,6 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 
-enum ContentReviewStatus {
-  initial,
-  submitting,
-  success,
-  failure,
-}
+enum ContentReviewStatus { initial, submitting, success, failure }
 
 class ContentReviewState extends Equatable {
   final ContentReviewStatus status;
@@ -38,10 +33,5 @@ class ContentReviewState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-        status,
-        contentType,
-        contentId,
-        errorMessage,
-      ];
+  List<Object?> get props => [status, contentType, contentId, errorMessage];
 }

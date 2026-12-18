@@ -16,6 +16,8 @@ namespace DigitalStore.Domain.Entities
         public DateTime? CreatedFrom { get; set; }
         public DateTime? CreatedTo { get; set; }
 
+        public int ReviewStatusId { get; set; } = 0;
+
         public string SortBy { get; set; } = "createdAt";
         public string SortDirection { get; set; } = "DESC";
     }

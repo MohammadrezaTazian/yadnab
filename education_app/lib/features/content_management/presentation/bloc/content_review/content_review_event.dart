@@ -1,4 +1,4 @@
-﻿import 'package:equatable/equatable.dart';
+import 'package:equatable/equatable.dart';
 
 abstract class ContentReviewEvent extends Equatable {
   const ContentReviewEvent();
@@ -21,10 +21,5 @@ class ReviewContentEvent extends ContentReviewEvent {
   });
 
   @override
-  List<Object?> get props => [
-        contentType,
-        contentId,
-        status,
-        note,
-      ];
+  List<Object?> get props => [contentType, contentId, status, note];
 }

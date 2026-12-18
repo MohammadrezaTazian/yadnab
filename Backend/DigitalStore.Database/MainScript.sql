@@ -166,9 +166,9 @@ INSERT  INTO ReviewStatuses (
     TitleEn,
     Description
 )
-VALUES                      (0, N'بررسی نشده', 'Pending', N'محتوا هنوز بررسی نشده است.'),
-                            (1, N'تأیید شده', 'Approved', N'محتوا بررسی شده و مورد تأیید است.'),
-                            (2, N'دارای ایراد', 'Rejected', N'محتوا بررسی شده و دارای ایراد است.');
+VALUES                      (1, N'بررسی نشده', 'Pending', N'محتوا هنوز بررسی نشده است.'),
+                            (2, N'تأیید شده', 'Approved', N'محتوا بررسی شده و مورد تأیید است.'),
+                            (3, N'دارای ایراد', 'Rejected', N'محتوا بررسی شده و دارای ایراد است.');
 
 
 GO
@@ -282,7 +282,7 @@ CREATE TABLE Questions (
     QuestionYear      INT            ,
     DifficultyLevelId INT             NOT NULL,
     SourceCode        NVARCHAR (150)  NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_Q001)
-    ReviewStatusId    TINYINT         CONSTRAINT DF_Questions_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewStatusId    TINYINT         CONSTRAINT DF_Questions_ReviewStatusId DEFAULT (1) NOT NULL,
     ReviewNote        NVARCHAR (1000) NULL,
     ContentCode       AS              (CONVERT (VARCHAR (20), 'Q-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
     CreatedAt         DATETIME2       DEFAULT GETDATE(),
@@ -309,7 +309,7 @@ CREATE TABLE DetailedAnswers (
     AnswerAuthor   NVARCHAR (100) ,
     AnswerYear     INT            ,
     SourceCode     NVARCHAR (150)  NULL, -- Helper key for data import/convert pipeline (e.g. Fizik2_ZipLine_SibeTorsh_A001_01)
-    ReviewStatusId TINYINT         CONSTRAINT DF_DetailedAnswers_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewStatusId TINYINT         CONSTRAINT DF_DetailedAnswers_ReviewStatusId DEFAULT (1) NOT NULL,
     ReviewNote     NVARCHAR (1000) NULL,
     ContentCode    AS              (CONVERT (VARCHAR (20), 'A-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
     CreatedAt      DATETIME2       DEFAULT GETDATE(),
@@ -336,7 +336,7 @@ CREATE TABLE EducationContents (
     MediaUrl       NVARCHAR (MAX) ,
     MediaType      NVARCHAR (50)  , -- 'Text', 'Image', 'Video'
     TeacherName    NVARCHAR (100) ,
-    ReviewStatusId TINYINT         CONSTRAINT DF_EducationContents_ReviewStatusId DEFAULT (0) NOT NULL,
+    ReviewStatusId TINYINT         CONSTRAINT DF_EducationContents_ReviewStatusId DEFAULT (1) NOT NULL,
     ReviewNote     NVARCHAR (1000) NULL,
     ContentCode    AS              (CONVERT (VARCHAR (20), 'C-' + CASE WHEN Id < 1000000 THEN RIGHT('000000' + CONVERT (VARCHAR (10), Id), 6) ELSE CONVERT (VARCHAR (10), Id) END)) PERSISTED,
     CreatedAt      DATETIME2       DEFAULT GETDATE(),
@@ -1965,7 +1965,7 @@ BEGIN
                MediaUrl       = @MediaUrl,
                MediaType      = @MediaType,
                TeacherName    = @TeacherName,
-               ReviewStatusId = 0,
+               ReviewStatusId = 1,
                ReviewNote     = NULL
         WHERE  Id = @EducationContentId;
         /* =============================================
@@ -2345,7 +2345,7 @@ BEGIN
                DifficultyLevelId = @DifficultyLevelId,
                QuestionDesigner  = @QuestionDesigner,
                QuestionYear      = @QuestionYear,
-               ReviewStatusId    = 0,
+               ReviewStatusId    = 1,
                ReviewNote        = NULL
         WHERE  Id = @QuestionId;
         /* =============================================
@@ -2704,7 +2704,7 @@ BEGIN
         SET    AnswerText     = @AnswerText,
                AnswerAuthor   = @AnswerAuthor,
                AnswerYear     = @AnswerYear,
-               ReviewStatusId = 0,
+               ReviewStatusId = 1,
                ReviewNote     = NULL
         WHERE  Id = @DetailedAnswerId;
         /* =============================================
@@ -2784,14 +2784,14 @@ BEGIN
         THROW 50402, 'Invalid entity ID.', 1;
     -- Validate review status
     IF @ReviewStatusId IS NULL
-       OR @ReviewStatusId NOT IN (0, 1, 2)
+       OR @ReviewStatusId NOT IN (1, 2, 3)
         THROW 50403, 'Invalid review status.', 1;
     -- Questions
     IF @EntityTypeId = 1
         BEGIN
             UPDATE dbo.Questions
             SET    ReviewStatusId = @ReviewStatusId,
-                   ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+                   ReviewNote     = CASE WHEN @ReviewStatusId = 3 THEN @ReviewNote ELSE NULL END
             WHERE  Id = @EntityId;
         END
     ELSE
@@ -2800,7 +2800,7 @@ BEGIN
             BEGIN
                 UPDATE dbo.DetailedAnswers
                 SET    ReviewStatusId = @ReviewStatusId,
-                       ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+                       ReviewNote     = CASE WHEN @ReviewStatusId = 3 THEN @ReviewNote ELSE NULL END
                 WHERE  Id = @EntityId;
             END
         ELSE
@@ -2809,7 +2809,7 @@ BEGIN
                 BEGIN
                     UPDATE dbo.EducationContents
                     SET    ReviewStatusId = @ReviewStatusId,
-                           ReviewNote     = CASE WHEN @ReviewStatusId = 2 THEN @ReviewNote ELSE NULL END
+                           ReviewNote     = CASE WHEN @ReviewStatusId = 3 THEN @ReviewNote ELSE NULL END
                     WHERE  Id = @EntityId;
                 END
     IF @@ROWCOUNT = 0
@@ -2828,6 +2828,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_GetEducationContentsGrid
     @TeacherName NVARCHAR (200)=NULL,
     @CreatedFrom DATETIME2=NULL,
     @CreatedTo DATETIME2=NULL,
+    @ReviewStatusId TINYINT=0,
     @SortBy NVARCHAR (50)=N'createdAt',
     @SortDirection NVARCHAR (4)=N'DESC'
 AS
@@ -2914,7 +2915,9 @@ BEGIN
            AND (@CreatedFrom IS NULL
                 OR ec.CreatedAt >= CONVERT (DATE, @CreatedFrom))
            AND (@CreatedTo IS NULL
-                OR ec.CreatedAt < DATEADD(DAY, 1, CONVERT (DATE, @CreatedTo)));
+                OR ec.CreatedAt < DATEADD(DAY, 1, CONVERT (DATE, @CreatedTo)))
+           AND (@ReviewStatusId = 0
+                OR ec.ReviewStatusId = @ReviewStatusId);
     --------------------------------------------------
     -- 4. Return total filtered count
     --------------------------------------------------
@@ -2971,6 +2974,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_GetQuestionsGrid
     @QuestionYear INT=NULL,
     @CreatedFrom DATETIME2=NULL,
     @CreatedTo DATETIME2=NULL,
+    @ReviewStatusId TINYINT=0,
     @SortBy NVARCHAR (50)=N'createdAt',
     @SortDirection NVARCHAR (4)=N'DESC'
 AS
@@ -3085,6 +3089,8 @@ BEGIN
                 OR q.CreatedAt >= @CreatedFrom)
            AND (@CreatedTo IS NULL
                 OR q.CreatedAt <= @CreatedTo)
+           AND (@ReviewStatusId = 0
+                OR q.ReviewStatusId = @ReviewStatusId)
     OPTION (RECOMPILE);
     --------------------------------------------------
     -- 4. Return total count
@@ -3180,6 +3186,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_GetDetailedAnswersGrid
     @AnswerYear INT=NULL,
     @CreatedFrom DATETIME2=NULL,
     @CreatedTo DATETIME2=NULL,
+    @ReviewStatusId TINYINT=0,
     @SortBy NVARCHAR (50)=N'createdAt',
     @SortDirection NVARCHAR (4)=N'DESC'
 AS
@@ -3250,6 +3257,7 @@ BEGIN
            da.SourceCode,
            da.CreatedAt,
            da.ContentCode,
+           q.ContentCode AS QuestionContentCode,
            da.ReviewStatusId,
            da.ReviewNote
     INTO   #AnswerGrid
@@ -3274,7 +3282,8 @@ BEGIN
             OR t.Title LIKE N'%' + @Search + N'%'
             OR p.Title LIKE N'%' + @Search + N'%'
             OR CONVERT (NVARCHAR (20), da.AnswerYear) LIKE N'%' + @Search + N'%'
-            OR da.ContentCode LIKE N'%' + @Search + N'%')
+            OR da.ContentCode LIKE N'%' + @Search + N'%'
+            OR q.ContentCode LIKE N'%' + @Search + N'%')
            AND (@PackageName IS NULL
                 OR p.Title LIKE N'%' + @PackageName + N'%')
            AND (@TopicTitle IS NULL
@@ -3291,6 +3300,8 @@ BEGIN
                 OR da.CreatedAt >= @CreatedFrom)
            AND (@CreatedTo IS NULL
                 OR da.CreatedAt < DATEADD(DAY, 1, CONVERT (DATE, @CreatedTo)))
+           AND (@ReviewStatusId = 0
+                OR da.ReviewStatusId = @ReviewStatusId)
     OPTION (RECOMPILE);
     --------------------------------------------------
     -- 4. Return total count
@@ -3331,6 +3342,7 @@ BEGIN
              SourceCode,
              CreatedAt,
              ContentCode,
+             QuestionContentCode,
              ReviewStatusId,
              ReviewNote
     FROM     OrderedRows

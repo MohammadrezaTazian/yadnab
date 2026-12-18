@@ -12,6 +12,7 @@ class DetailedAnswerGridItemModel {
   final String? sourceCode;
   final DateTime? createdAt;
   final String contentCode;
+  final String questionContentCode;
   final int reviewStatusId;
   final String? reviewNote;
 
@@ -29,6 +30,7 @@ class DetailedAnswerGridItemModel {
     this.sourceCode,
     this.createdAt,
     required this.contentCode,
+    required this.questionContentCode,
     required this.reviewStatusId,
     this.reviewNote,
   });
@@ -50,6 +52,7 @@ class DetailedAnswerGridItemModel {
           ? null
           : DateTime.tryParse(json['createdAt'].toString()),
       contentCode: json['contentCode'] as String,
+      questionContentCode: json['questionContentCode'] as String,
       reviewStatusId: (json['reviewStatusId'] as num).toInt(),
       reviewNote: json['reviewNote'] as String?,
     );

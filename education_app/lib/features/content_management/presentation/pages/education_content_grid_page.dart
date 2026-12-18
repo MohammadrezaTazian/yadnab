@@ -39,9 +39,38 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
   final TextEditingController _searchController = TextEditingController();
 
   String? _activeSearch;
+  int _activeReviewStatusId = 1;
   int _gridVersion = 0;
 
   static const int _pageSize = 20;
+  Widget _buildReviewStatusFilter() {
+    return SizedBox(
+      width: 190,
+      child: DropdownButtonFormField<int>(
+        initialValue: _activeReviewStatusId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'وضعیت بررسی',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: const [
+          DropdownMenuItem(value: 0, child: Text('همه وضعیت‌ها')),
+          DropdownMenuItem(value: 1, child: Text('بررسی نشده')),
+          DropdownMenuItem(value: 2, child: Text('تأیید شده')),
+          DropdownMenuItem(value: 3, child: Text('دارای ایراد')),
+        ],
+        onChanged: (value) {
+          if (value == null) return;
+
+          setState(() {
+            _activeReviewStatusId = value;
+            _gridVersion++;
+          });
+        },
+      ),
+    );
+  }
 
   Future<PlutoLazyPaginationResponse> _fetchPage(
     PlutoLazyPaginationRequest request,
@@ -60,6 +89,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
       page: request.page,
       pageSize: _pageSize,
       search: _activeSearch,
+      reviewStatusId: _activeReviewStatusId,
       sortBy: sortBy,
       sortDirection: sortDirection,
     );
@@ -160,12 +190,12 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
 
   String _reviewStatusLabel(int status) {
     switch (status) {
-      case 0:
-        return 'در انتظار بررسی';
       case 1:
-        return 'تأیید شده';
+        return 'بررسی نشده';
       case 2:
-        return 'رد شده';
+        return 'تأیید شده';
+      case 3:
+        return 'دارای ایراد';
       default:
         return 'نامشخص';
     }
@@ -230,7 +260,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
 
       await _reviewItem(
         item: item,
-        status: 2,
+        status: 3,
         note: note.isEmpty ? null : note,
       );
     } finally {
@@ -311,8 +341,8 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
             _reviewStatusLabel(status),
             style: TextStyle(
               color: switch (status) {
-                1 => Colors.green,
-                2 => Colors.red,
+                2 => Colors.green,
+                3 => Colors.red,
                 _ => Colors.orange,
               },
               fontWeight: FontWeight.w600,
@@ -394,7 +424,7 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editItem(item),
               ),
-              if (item.reviewStatusId != 1)
+              if (item.reviewStatusId != 2)
                 IconButton(
                   tooltip: 'تأیید',
                   icon: const Icon(
@@ -403,9 +433,9 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
                   ),
                   onPressed: isSubmitting
                       ? null
-                      : () => _reviewItem(item: item, status: 1),
+                      : () => _reviewItem(item: item, status: 2),
                 ),
-              if (item.reviewStatusId != 2)
+              if (item.reviewStatusId != 3)
                 IconButton(
                   tooltip: 'رد',
                   icon: const Icon(Icons.cancel_outlined, color: Colors.red),
@@ -511,6 +541,8 @@ class _EducationContentGridViewState extends State<_EducationContentGridView> {
                         onSubmitted: (_) => _applySearch(),
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    _buildReviewStatusFilter(),
                     const SizedBox(width: 8),
                     IconButton.filled(
                       tooltip: 'جست‌وجو',

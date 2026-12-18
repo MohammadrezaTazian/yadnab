@@ -20,6 +20,7 @@ namespace DigitalStore.Application.DTOs
 
         public DateTime? CreatedAt { get; set; }
         public string ContentCode { get; set; } = string.Empty;
+        public string QuestionContentCode { get; set; } = string.Empty;
         public byte ReviewStatusId { get; set; }
         public string? ReviewNote { get; set; }
     }

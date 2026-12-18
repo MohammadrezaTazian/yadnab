@@ -1048,6 +1048,7 @@ namespace DigitalStore.Application.Services
 
                 CreatedFrom = filter.CreatedFrom,
                 CreatedTo = filter.CreatedTo,
+                ReviewStatusId = filter.ReviewStatusId,
 
                 SortBy = filter.SortBy,
                 SortDirection = filter.SortDirection,
@@ -1101,6 +1102,7 @@ namespace DigitalStore.Application.Services
 
                 CreatedFrom = filter.CreatedFrom,
                 CreatedTo = filter.CreatedTo,
+                ReviewStatusId = filter.ReviewStatusId,
 
                 SortBy = filter.SortBy,
                 SortDirection = filter.SortDirection,
@@ -1161,6 +1163,7 @@ namespace DigitalStore.Application.Services
 
                 CreatedFrom = filter.CreatedFrom,
                 CreatedTo = filter.CreatedTo,
+                ReviewStatusId = filter.ReviewStatusId,
 
                 SortBy = filter.SortBy,
                 SortDirection = filter.SortDirection,
@@ -1192,6 +1195,7 @@ namespace DigitalStore.Application.Services
                         SourceCode = item.SourceCode,
                         CreatedAt = item.CreatedAt,
                         ContentCode = item.ContentCode,
+                        QuestionContentCode = item.QuestionContentCode,
                         ReviewStatusId = item.ReviewStatusId,
                         ReviewNote = item.ReviewNote,
                     })
@@ -1214,7 +1218,7 @@ namespace DigitalStore.Application.Services
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
 
-            if (request.Status > 2)
+            if (request.Status < 1 || request.Status > 3)
                 throw new ArgumentException("Invalid review status.");
 
             if (request.Note?.Length > 1000)
@@ -1228,7 +1232,7 @@ namespace DigitalStore.Application.Services
                 _ => throw new ArgumentException("Invalid content type."),
             };
 
-            string? reviewNote = request.Status == 2 ? request.Note : null;
+            string? reviewNote = request.Status == 3 ? request.Note : null;
 
             await _repository.UpdateContentReviewStatusAsync(
                 entityTypeId,

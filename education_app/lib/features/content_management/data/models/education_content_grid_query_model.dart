@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class EducationContentGridQueryModel extends Equatable {
   final int page;
   final int pageSize;
+  final int reviewStatusId;
   final String? search;
   final String? packageName;
   final String? topicTitle;
@@ -16,6 +17,7 @@ class EducationContentGridQueryModel extends Equatable {
   const EducationContentGridQueryModel({
     this.page = 1,
     this.pageSize = 20,
+    this.reviewStatusId = 0,
     this.search,
     this.packageName,
     this.topicTitle,
@@ -31,6 +33,7 @@ class EducationContentGridQueryModel extends Equatable {
     return {
       'page': page,
       'pageSize': pageSize,
+      'reviewStatusId': reviewStatusId,
       'search': search,
       'packageName': packageName,
       'topicTitle': topicTitle,
@@ -41,23 +44,24 @@ class EducationContentGridQueryModel extends Equatable {
       'sortBy': sortBy,
       'sortDirection': sortDirection,
     }..removeWhere(
-        (key, value) =>
-            value == null || (value is String && value.trim().isEmpty),
-      );
+      (key, value) =>
+          value == null || (value is String && value.trim().isEmpty),
+    );
   }
 
   @override
   List<Object?> get props => [
-        page,
-        pageSize,
-        search,
-        packageName,
-        topicTitle,
-        title,
-        teacherName,
-        createdFrom,
-        createdTo,
-        sortBy,
-        sortDirection,
-      ];
+    page,
+    pageSize,
+    reviewStatusId,
+    search,
+    packageName,
+    topicTitle,
+    title,
+    teacherName,
+    createdFrom,
+    createdTo,
+    sortBy,
+    sortDirection,
+  ];
 }

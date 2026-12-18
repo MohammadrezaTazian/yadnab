@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class DetailedAnswerGridQueryModel extends Equatable {
   final int page;
   final int pageSize;
+  final int reviewStatusId;
   final String? search;
   final String? packageName;
   final String? topicTitle;
@@ -18,6 +19,7 @@ class DetailedAnswerGridQueryModel extends Equatable {
   const DetailedAnswerGridQueryModel({
     this.page = 1,
     this.pageSize = 20,
+    this.reviewStatusId = 0,
     this.search,
     this.packageName,
     this.topicTitle,
@@ -35,6 +37,7 @@ class DetailedAnswerGridQueryModel extends Equatable {
     return {
       'page': page,
       'pageSize': pageSize,
+      'reviewStatusId': reviewStatusId,
       'search': search,
       'packageName': packageName,
       'topicTitle': topicTitle,
@@ -56,6 +59,7 @@ class DetailedAnswerGridQueryModel extends Equatable {
   List<Object?> get props => [
     page,
     pageSize,
+    reviewStatusId,
     search,
     packageName,
     topicTitle,

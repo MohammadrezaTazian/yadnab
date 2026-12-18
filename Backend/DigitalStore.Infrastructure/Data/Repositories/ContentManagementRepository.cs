@@ -593,6 +593,12 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                         Value = (object?)filter.CreatedTo ?? DBNull.Value,
                     }
                 );
+                command.Parameters.Add(
+                    new SqlParameter("@ReviewStatusId", System.Data.SqlDbType.TinyInt)
+                    {
+                        Value = filter.ReviewStatusId,
+                    }
+                );
 
                 command.Parameters.Add(
                     new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
@@ -783,7 +789,12 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                         Value = (object?)filter.CreatedTo ?? DBNull.Value,
                     }
                 );
-
+                command.Parameters.Add(
+                    new SqlParameter("@ReviewStatusId", System.Data.SqlDbType.TinyInt)
+                    {
+                        Value = filter.ReviewStatusId,
+                    }
+                );
                 command.Parameters.Add(
                     new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
                     {
@@ -978,7 +989,12 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                         Value = (object?)filter.CreatedTo ?? DBNull.Value,
                     }
                 );
-
+                command.Parameters.Add(
+                    new SqlParameter("@ReviewStatusId", System.Data.SqlDbType.TinyInt)
+                    {
+                        Value = filter.ReviewStatusId,
+                    }
+                );
                 command.Parameters.Add(
                     new SqlParameter("@SortBy", System.Data.SqlDbType.NVarChar, 50)
                     {
@@ -1027,6 +1043,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                 int sourceCodeOrdinal = reader.GetOrdinal("SourceCode");
                 int createdAtOrdinal = reader.GetOrdinal("CreatedAt");
                 int contentCodeOrdinal = reader.GetOrdinal("ContentCode");
+                int questionContentCodeOrdinal = reader.GetOrdinal("QuestionContentCode");
                 int reviewStatusIdOrdinal = reader.GetOrdinal("ReviewStatusId");
                 int reviewNoteOrdinal = reader.GetOrdinal("ReviewNote");
 
@@ -1064,6 +1081,7 @@ namespace DigitalStore.Infrastructure.Data.Repositories
                                 ? null
                                 : reader.GetDateTime(createdAtOrdinal),
                             ContentCode = reader.GetString(contentCodeOrdinal),
+                            QuestionContentCode = reader.GetString(questionContentCodeOrdinal),
                             ReviewStatusId = reader.GetByte(reviewStatusIdOrdinal),
                             ReviewNote = reader.IsDBNull(reviewNoteOrdinal)
                                 ? null

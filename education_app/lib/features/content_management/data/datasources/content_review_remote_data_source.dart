@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:education_app/core/constants/api_constants.dart';
 import 'package:education_app/core/error/failures.dart';
 
@@ -27,10 +27,7 @@ class ContentReviewRemoteDataSourceImpl
     try {
       await client.put(
         ApiConstants.reviewContent(contentType, contentId),
-        data: {
-          'status': status,
-          'note': note,
-        },
+        data: {'status': status, 'note': note},
       );
     } on DioException catch (e) {
       throw ServerFailure(_getErrorMessage(e));

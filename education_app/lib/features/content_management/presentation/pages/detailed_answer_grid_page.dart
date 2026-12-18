@@ -39,9 +39,38 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
   final TextEditingController _searchController = TextEditingController();
 
   String? _activeSearch;
+  int _activeReviewStatusId = 1;
   int _gridVersion = 0;
 
   static const int _pageSize = 20;
+  Widget _buildReviewStatusFilter() {
+    return SizedBox(
+      width: 190,
+      child: DropdownButtonFormField<int>(
+        initialValue: _activeReviewStatusId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'وضعیت بررسی',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: const [
+          DropdownMenuItem(value: 0, child: Text('همه وضعیت‌ها')),
+          DropdownMenuItem(value: 1, child: Text('بررسی نشده')),
+          DropdownMenuItem(value: 2, child: Text('تأیید شده')),
+          DropdownMenuItem(value: 3, child: Text('دارای ایراد')),
+        ],
+        onChanged: (value) {
+          if (value == null) return;
+
+          setState(() {
+            _activeReviewStatusId = value;
+            _gridVersion++;
+          });
+        },
+      ),
+    );
+  }
 
   Future<PlutoLazyPaginationResponse> _fetchPage(
     PlutoLazyPaginationRequest request,
@@ -60,6 +89,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
       page: request.page,
       pageSize: _pageSize,
       search: _activeSearch,
+      reviewStatusId: _activeReviewStatusId,
       sortBy: sortBy,
       sortDirection: sortDirection,
     );
@@ -115,6 +145,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
               : PersianDateHelper.format(item.createdAt!),
         ),
         'contentCode': PlutoCell(value: item.contentCode),
+        'questionContentCode': PlutoCell(value: item.questionContentCode),
         'reviewStatusId': PlutoCell(value: item.reviewStatusId),
         'reviewNote': PlutoCell(value: item.reviewNote ?? ''),
         'view': PlutoCell(value: item),
@@ -168,12 +199,12 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
 
   String _reviewStatusLabel(int status) {
     switch (status) {
-      case 0:
-        return 'در انتظار بررسی';
       case 1:
-        return 'تأیید شده';
+        return 'بررسی نشده';
       case 2:
-        return 'رد شده';
+        return 'تأیید شده';
+      case 3:
+        return 'دارای ایراد';
       default:
         return 'نامشخص';
     }
@@ -238,7 +269,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
 
       await _reviewItem(
         item: item,
-        status: 2,
+        status: 3,
         note: note.isEmpty ? null : note,
       );
     } finally {
@@ -248,28 +279,6 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
 
   List<PlutoColumn> _buildColumns() {
     final columns = <PlutoColumn>[
-      PlutoColumn(
-        title: 'شناسه پاسخ',
-        field: 'detailedAnswerId',
-        type: PlutoColumnType.number(),
-        width: 110,
-        minWidth: 90,
-        textAlign: PlutoColumnTextAlign.center,
-        titleTextAlign: PlutoColumnTextAlign.center,
-        enableEditingMode: false,
-        renderer: buildSelectablePlutoCell,
-      ),
-      PlutoColumn(
-        title: 'شناسه سؤال',
-        field: 'questionId',
-        type: PlutoColumnType.number(),
-        width: 110,
-        minWidth: 90,
-        textAlign: PlutoColumnTextAlign.center,
-        titleTextAlign: PlutoColumnTextAlign.center,
-        enableEditingMode: false,
-        renderer: buildSelectablePlutoCell,
-      ),
       PlutoColumn(
         title: 'بسته آموزشی',
         field: 'packageName',
@@ -359,6 +368,17 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
         renderer: buildSelectablePlutoCell,
       ),
       PlutoColumn(
+        title: 'کد محتوای سؤال',
+        field: 'questionContentCode',
+        type: PlutoColumnType.text(),
+        width: 150,
+        minWidth: 130,
+        textAlign: PlutoColumnTextAlign.center,
+        titleTextAlign: PlutoColumnTextAlign.center,
+        enableEditingMode: false,
+        renderer: buildSelectablePlutoCell,
+      ),
+      PlutoColumn(
         title: 'وضعیت بررسی',
         field: 'reviewStatusId',
         type: PlutoColumnType.number(),
@@ -374,8 +394,8 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
             _reviewStatusLabel(status),
             style: TextStyle(
               color: switch (status) {
-                1 => Colors.green,
-                2 => Colors.red,
+                2 => Colors.green,
+                3 => Colors.red,
                 _ => Colors.orange,
               },
               fontWeight: FontWeight.w600,
@@ -457,7 +477,7 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editItem(item),
               ),
-              if (item.reviewStatusId != 1)
+              if (item.reviewStatusId != 2)
                 IconButton(
                   tooltip: 'تأیید',
                   icon: const Icon(
@@ -466,9 +486,9 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
                   ),
                   onPressed: isSubmitting
                       ? null
-                      : () => _reviewItem(item: item, status: 1),
+                      : () => _reviewItem(item: item, status: 2),
                 ),
-              if (item.reviewStatusId != 2)
+              if (item.reviewStatusId != 3)
                 IconButton(
                   tooltip: 'رد',
                   icon: const Icon(Icons.cancel_outlined, color: Colors.red),
@@ -484,14 +504,13 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
       'actions',
       'view',
       'contentCode',
+      'questionContentCode',
       'reviewStatusId',
       'createdAt',
       'reviewNote',
       'questionText',
       'answerText',
       'answerAuthor',
-      'detailedAnswerId',
-      'questionId',
       'packageName',
       'topicTitle',
       'answerYear',
@@ -580,6 +599,8 @@ class _DetailedAnswerGridViewState extends State<_DetailedAnswerGridView> {
                         onSubmitted: (_) => _applySearch(),
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    _buildReviewStatusFilter(),
                     const SizedBox(width: 8),
                     IconButton.filled(
                       tooltip: 'جستجو',
